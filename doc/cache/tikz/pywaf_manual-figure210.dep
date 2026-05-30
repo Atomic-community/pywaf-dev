@@ -1,0 +1,3 @@
+cache/tikz/pywaf_manual-figure210.pdf: data/ftr2.dat
+cache/tikz/pywaf_manual-figure210.pdf: data/ftr3.dat
+cache/tikz/pywaf_manual-figure210.pdf: data/ftr4.dat

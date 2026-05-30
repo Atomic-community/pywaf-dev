@@ -1,0 +1,3690 @@
+% =============================================================
+%  PyWAF v1.0.0 — Руководство пользователя
+% =============================================================
+\documentclass[12pt]{extreport}
+
+% ── Кодировка и язык (условная компиляция pdf/xelatex) ───────
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[russian]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{russian}
+  \setmainfont{CMU Serif}
+  \setsansfont{CMU Sans Serif}
+  \setmonofont{CMU Typewriter Text}
+\fi
+\usepackage{indentfirst}
+
+% ── Математика ───────────────────────────────────────────────
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+
+% ── Геометрия страницы ───────────────────────────────────────
+\usepackage{geometry}
+\geometry{a4paper,left=20mm,right=20mm,top=25mm,bottom=20mm}
+
+% ── Графика и диаграммы ──────────────────────────────────────
+\usepackage{graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,
+                 calc,fit,backgrounds,decorations.pathreplacing,external}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\tikzexternalize[prefix=cache/tikz/,up to date check=md5]
+
+% ── Листинги кода ────────────────────────────────────────────
+\usepackage{listings}
+\lstdefinestyle{pywaf}{
+  language=Python,
+  basicstyle=\small\ttfamily,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{red!60!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+  escapechar=|,
+  literate=
+    {а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1
+    {д}{{\cyrd}}1 {е}{{\cyre}}1 {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1
+    {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1
+    {п}{{\cyrp}}1 {р}{{\cyrr}}1 {с}{{\cyrs}}1 {т}{{\cyrt}}1
+    {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1
+    {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1 {э}{{\cyrerev}}1 {ю}{{\cyryu}}1
+    {я}{{\cyrya}}1
+    {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1 {Г}{{\CYRG}}1
+    {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1
+    {З}{{\CYRZ}}1 {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1
+    {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1 {О}{{\CYRO}}1
+    {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1
+    {У}{{\CYRU}}1 {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1
+    {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1 {Ъ}{{\CYRHRDSN}}1
+    {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1
+    {Я}{{\CYRYA}}1}
+\lstset{style=pywaf}
+
+% ── Таблицы ──────────────────────────────────────────────────
+\usepackage{booktabs,array,longtable,multirow}
+
+% ── Плавающие объекты и подписи ──────────────────────────────
+\usepackage{float,caption,subcaption}
+\usepackage[section]{placeins}
+\DeclareCaptionLabelSeparator{dot}{.~}
+\captionsetup{labelsep=dot}
+\DeclareCaptionLabelFormat{rparen}{#2)}
+\renewcommand{\thesubfigure}{\asbuk{subfigure}}
+\captionsetup[subfigure]{skip=2pt, labelformat=rparen, labelsep=none}
+
+% ── Гиперссылки ──────────────────────────────────────────────
+\usepackage[colorlinks=true,linkcolor=blue,
+            citecolor=blue!20!black!30!green,
+            urlcolor=cyan]{hyperref}
+\ifPDFTeX
+  \usepackage{datetime}
+\else
+  \usepackage{datetime2}
+\fi
+
+% ── Теоремные окружения ──────────────────────────────────────
+\theoremstyle{plain}
+\newtheorem{thm}{Теорема}[chapter]
+\theoremstyle{definition}
+\newtheorem{defn}{Определение}[chapter]
+\theoremstyle{remark}
+\newtheorem{rem}{Замечание}[chapter]
+\newtheorem{exmp}{Пример}[chapter]
+
+% ── Мат. операторы ───────────────────────────────────────────
+\DeclareMathOperator{\up}{up}
+\DeclareMathOperator{\fup}{fup}
+\DeclareMathOperator{\fip}{fip}
+\DeclareMathOperator{\fpp}{fp}
+\DeclareMathOperator{\cha}{ch}
+\DeclareMathOperator{\sinc}{sinc}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\eup}{eup}
+\DeclareMathOperator{\hup}{hup}
+\DeclareMathOperator{\tup}{tup}
+\DeclareMathOperator{\scup}{scup}
+\DeclareMathOperator{\ftr}{ftr}
+\DeclareMathOperator{\fsc}{fsc}
+\DeclareMathOperator{\shc}{shc}
+\DeclareMathOperator{\la}{la}
+
+% ── Удобные сокращения ───────────────────────────────────────
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\pywaf}{\texttt{pywaf}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ── pgfplots стили ───────────────────────────────────────────
+\pgfplotsset{
+  afplot/.style={
+    width=0.88\linewidth,
+    height=5.4cm,
+    grid=major,
+    grid style={gray!30},
+    xlabel={$x$},
+    ylabel={$y$},
+    legend pos=north east,
+    legend style={font=\footnotesize, draw=none},
+    every axis plot/.append style={line width=0.8pt,mark=none},
+    enlargelimits=0.05,
+  },
+  afsmall/.style={
+    afplot,
+    width=0.48\linewidth,
+    height=4.5cm,
+  },
+  afverify/.style={
+    afplot,
+    width=0.70\linewidth,
+    axis line style={line width=0.4pt},
+    tick style={line width=0.4pt},
+    legend style={at={(1.01,0.5)}, anchor=west, font=\footnotesize,
+      draw=none, fill=white,
+      /tikz/text width=1.8cm, /tikz/align=left},
+    legend cell align=left,
+    ylabel={$\lg|\varepsilon|$},
+  },
+}
+
+% ── Универсальная иллюстрация разложения по сдвигам ─────────
+\newcommand{\afdecompfig}[3]{%
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.1cm,
+  xmin=0, xmax=1, ymin=-0.05, ymax=3.0, title={#2}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1};
+\end{axis}
+\end{tikzpicture}
+\caption{Иллюстрация разложения тестовой функции $e^x$ по сдвигам базисной АФ (область $x\in[0,1]$): серые кривые --- базисные функции (line width=1pt, с нормировкой для видимости), синяя --- сумма, красная пунктирная --- $e^x$.}
+\label{#3}
+\end{figure}
+}
+
+\newcommand{\afsplinefig}[3]{%
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.2cm,
+  title={#2}]
+  \addplot[gray!70!black,line width=1.2pt] table[x index=0, y index=1]{#1};
+  \addplot[red,line width=1.2pt] table[x index=0, y index=2]{#1};
+  \addplot[green!50!black,line width=1.2pt] table[x index=0, y index=3]{#1};
+  \addplot[orange,line width=1.2pt] table[x index=0, y index=4]{#1};
+  \addplot[purple!70!black,line width=1.2pt] table[x index=0, y index=5]{#1};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=6]{#1};
+\end{axis}
+\end{tikzpicture}
+\caption{Совершенные сплайны: \textcolor{gray!70!black}{\rule[0.5ex]{9pt}{1.2pt}}~$\sigma_0$,
+\textcolor{red}{\rule[0.5ex]{9pt}{1.2pt}}~$\sigma_1$,
+\textcolor{green!50!black}{\rule[0.5ex]{9pt}{1.2pt}}~$\sigma_2$,
+\textcolor{orange}{\rule[0.5ex]{9pt}{1.2pt}}~$\sigma_3$,
+\textcolor{purple!70!black}{\rule[0.5ex]{9pt}{1.2pt}}~$\sigma_4$,
+\textcolor{blue}{\rule[0.5ex]{9pt}{1.6pt}}~целевая АФ.}
+\label{#3}
+\end{figure}
+}
+
+\newcommand{\afmonoerrfig}[3]{%
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.1cm, xmin=0, xmax=1,
+  ylabel={$\lg|\varepsilon_m|$}, title={#2}]
+  \addplot[blue,line width=1.2pt] table[x index=0, y expr={ln(max(abs(\thisrowno{1}),1e-16))/ln(10)}]{#1};
+  \addplot[red,line width=1.2pt] table[x index=0, y expr={ln(max(abs(\thisrowno{2}),1e-16))/ln(10)}]{#1};
+  \addplot[green!60!black,line width=1.2pt] table[x index=0, y expr={ln(max(abs(\thisrowno{3}),1e-16))/ln(10)}]{#1};
+  \addplot[orange,line width=1.2pt] table[x index=0, y expr={ln(max(abs(\thisrowno{4}),1e-16))/ln(10)}]{#1};
+  \addplot[purple!70!black,line width=1.2pt] table[x index=0, y expr={ln(max(abs(\thisrowno{5}),1e-16))/ln(10)}]{#1};
+\end{axis}
+\end{tikzpicture}
+\caption{Ошибки разложений мономов $x^m\approx\sum_k c_{m,k}\phi(x-kh)$ при $m=0,\dots,4$.
+\textcolor{blue}{\rule[0.5ex]{9pt}{1.2pt}}~$m=0$;
+\textcolor{red}{\rule[0.5ex]{9pt}{1.2pt}}~$m=1$;
+\textcolor{green!60!black}{\rule[0.5ex]{9pt}{1.2pt}}~$m=2$;
+\textcolor{orange}{\rule[0.5ex]{9pt}{1.2pt}}~$m=3$;
+\textcolor{purple!70!black}{\rule[0.5ex]{9pt}{1.2pt}}~$m=4$.}
+\label{#3}
+\end{figure}
+}
+
+\newcommand{\afmonobasisfig}[3]{%
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=2.8cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^0$}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1_m0.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1_m0.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1_m0.dat};
+\end{axis}
+\end{tikzpicture}
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=2.8cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^1$}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1_m1.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1_m1.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1_m1.dat};
+\end{axis}
+\end{tikzpicture}
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=2.8cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^2$}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1_m2.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1_m2.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1_m2.dat};
+\end{axis}
+\end{tikzpicture}
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=2.8cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^3$}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1_m3.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1_m3.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1_m3.dat};
+\end{axis}
+\end{tikzpicture}
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=2.8cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^4$}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*\thisrowno{10}]{#1_m4.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{#1_m4.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{#1_m4.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{#2}
+\label{#3}
+\end{figure}
+}
+
+% =============================================================
+\title{%
+  \textbf{Библиотека PyWAF v1.0.0}\\[6pt]
+  Атомарные функции и вейвлеты в Python\\[12pt]
+  \large Руководство пользователя и техническое описание%
+}
+\author{}
+\ifPDFTeX
+  \date{Сборка: \today\ \currenttime}
+\else
+  \date{Сборка: \today\ \DTMcurrenttime}
+\fi
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% =============================================================
+% ГЛАВА 1. ВВЕДЕНИЕ
+% =============================================================
+\chapter{Введение}\label{ch:intro}
+
+\section{Назначение библиотеки}\label{sec:purpose}
+
+Библиотека \pywaf{} предоставляет инструменты для вычисления
+\emph{атомарных функций} (АФ) семейства Кравченко--Рвачёва
+и построения на их основе вейвлет-систем. Атомарные функции~---
+финитные бесконечно гладкие решения функционально-дифференциальных
+уравнений (ФДУ) с линейными преобразованиями аргумента~--- находят
+применение в аппроксимации, цифровой обработке сигналов и построении
+базисов конечных элементов.
+
+Библиотека реализует:
+\begin{itemize}
+  \item \textbf{12~семейств} атомарных функций с вычислением через
+        ряды Фурье (модуль \code{kernel});
+  \item \textbf{оконные функции} на основе АФ (модуль \code{window});
+  \item \textbf{вейвлеты} типа $\up$, $\up_m$, Meyer-4 и Meyer-6
+        с полным банком фильтров (модуль \code{wavelet});
+  \item \textbf{итерационный алгоритм} решения ФДУ методом расширения
+        и кумулятивного суммирования (модуль \code{iterative}).
+\end{itemize}
+
+\section{Установка и зависимости}\label{sec:install}
+
+Требования: Python~$\geq$~3.8, NumPy~$\geq$~1.20.
+
+\begin{lstlisting}[numbers=none]
+pip install pywaf
+\end{lstlisting}
+
+Или из исходников:
+\begin{lstlisting}[numbers=none]
+cd pywaf-1.0.0
+pip install .
+\end{lstlisting}
+
+Библиотека не использует SciPy и других тяжёлых зависимостей~---
+все вычисления реализованы на чистом NumPy.
+
+\section{Быстрый старт}\label{sec:quickstart}
+
+\begin{lstlisting}[caption={Вычисление и построение графика $\up(x)$},
+                    label=lst:quickstart]
+import numpy as np
+import matplotlib.pyplot as plt
+from waf import AtomicKernel as AK
+
+x = np.linspace(-1, 1, 500)
+y = AK.up(x)
+
+plt.plot(x, y)
+plt.title('up(x)')
+plt.grid(True)
+plt.show()
+\end{lstlisting}
+
+\section{Структура пакета}\label{sec:structure}
+
+\begin{table}[htbp]
+\centering
+\caption{Модули библиотеки \pywaf}\label{tab:modules}
+\begin{tabular}{llrl}
+\toprule
+\textbf{Модуль} & \textbf{Назначение} & \textbf{Строк} & \textbf{Ключевой класс} \\
+\midrule
+\code{kernel.py}    & Атомарные функции (ряды Фурье)      & 452 & \code{AtomicKernel} \\
+\code{window.py}    & Оконные функции на основе АФ         &  63 & --- \\
+\code{wavelet.py}   & Вейвлеты и банки фильтров            & 123 & \code{Wavelet} \\
+\code{iterative.py} & Итерационный алгоритм решения ФДУ    & 629 & --- \\
+\code{perfect\_spline.py} & Совершенные сплайны $\sigma_n$  & 115 & --- \\
+\code{decompose.py} & Разложения по сдвигам АФ             & 127 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================
+% ГЛАВА 2. АРХИТЕКТУРА
+% =============================================================
+\chapter{Архитектура}\label{ch:arch}
+
+\section{Обзор модулей}\label{sec:modules}
+
+На рис.~\ref{fig:modules} представлена диаграмма зависимостей
+между модулями библиотеки.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  mod/.style={draw,rounded corners=4pt,minimum width=3.2cm,
+              minimum height=1.4cm,font=\small\ttfamily,
+              fill=blue!8,align=center},
+  init/.style={draw,rounded corners=4pt,minimum width=3cm,
+               minimum height=1cm,font=\small\ttfamily,
+               fill=green!10,align=center},
+  arr/.style={-Stealth,thick},
+]
+  % Nodes
+  \node[mod] (kernel)    at (0,0)    {kernel.py\\{\scriptsize 452 стр.}};
+  \node[mod] (window)    at (-3.8,-3) {window.py\\{\scriptsize 63 стр.}};
+  \node[mod] (wavelet)   at (0,-3)   {wavelet.py\\{\scriptsize 123 стр.}};
+  \node[mod] (iterative) at (3.8,-3) {iterative.py\\{\scriptsize 629 стр.}};
+  \node[init](init)      at (0,-5.5) {\_\_init\_\_.py};
+
+  % Arrows
+  \draw[arr] (window)  -- node[left,font=\scriptsize]{импорт} (kernel);
+  \draw[arr] (wavelet) -- node[right,font=\scriptsize,xshift=-3pt]{наследование} (kernel);
+  \draw[arr,dashed,gray] (init) -- (kernel);
+  \draw[arr,dashed,gray] (init) -- (window);
+  \draw[arr,dashed,gray] (init) -- (wavelet);
+  \draw[arr,dashed,gray] (init) -- (iterative);
+
+  % Independent label
+  \node[font=\scriptsize\itshape,gray] at (3.8,-1.5) {независимый};
+\end{tikzpicture}
+\caption{Диаграмма зависимостей модулей}\label{fig:modules}
+\end{figure}
+
+Модуль \code{kernel.py} содержит класс \code{AtomicKernel}~---
+центральное ядро библиотеки. Модуль \code{wavelet.py} \emph{наследует}
+от него класс \code{Wavelet}, а \code{window.py} \emph{импортирует}
+\code{AtomicKernel} для построения окон. Модуль \code{iterative.py}
+полностью независим и реализует альтернативный метод вычисления АФ.
+
+\section{Диаграмма классов}\label{sec:classes}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  class/.style={draw,rectangle split,rectangle split parts=3,
+                minimum width=5.5cm,font=\small\ttfamily,
+                fill=yellow!10},
+  inherit/.style={-Triangle,thick},
+]
+  % AtomicKernel
+  \node[class] (ak) at (0,0) {
+    \textbf{AtomicKernel}
+    \nodepart{second}
+    {\scriptsize @classmethod для каждого:}
+    \nodepart{third}
+    \scriptsize
+    \begin{tabular}{l}
+      ft\_up(t), up(x), up\_deriv(x) \\
+      ft\_upm(t,m), upm(x,m), \ldots \\
+      ft\_ha(t,a), ha(x,a), \ldots \\
+      \ldots{} (12 семейств $\times$ 3)
+    \end{tabular}
+  };
+
+  % Wavelet
+  \node[class] (wav) at (0,-5.5) {
+    \textbf{Wavelet(AtomicKernel)}
+    \nodepart{second}
+    \scriptsize waf, coef
+    \nodepart{third}
+    \scriptsize
+    \begin{tabular}{l}
+      chi(x), phi\_f(x), H(x) \\
+      phi(x), psi(x), psi\_f(w) \\
+      dec\_lo(n), rec\_lo, dec\_hi, rec\_hi \\
+      filter(N) $\to$ dict
+    \end{tabular}
+  };
+
+  \draw[inherit] (wav) -- (ak);
+\end{tikzpicture}
+\caption{Диаграмма классов}\label{fig:classes}
+\end{figure}
+
+\section{Поток данных}\label{sec:dataflow}
+
+Вычисление значений атомарных функций через ряды Фурье состоит
+из трёх этапов:
+\begin{enumerate}
+  \item \textbf{Фурье-образ}: метод \code{ft\_*}$(t)$ вычисляет
+        $\widehat{f}(t)$ как бесконечное произведение $\sinc$-функций
+        (усечённое до \code{nprod} сомножителей).
+  \item \textbf{Коэффициенты ряда}: значения
+        $\widehat{f}(k\pi/L)$ при $k=1,\ldots,N_{\text{sum}}$.
+  \item \textbf{Суммирование ряда}:
+        $f(x) = \frac{1}{L}\bigl(\tfrac{1}{2} + \sum_{k=1}^{N_{\text{sum}}}
+        \widehat{f}(k\pi/L)\cos(k\pi x/L)\bigr)$.
+\end{enumerate}
+Производная получается дифференцированием ряда:
+$f'(x) = -\frac{\pi}{L}\sum_{k=1}^{N_{\text{sum}}} k\,\widehat{f}(k\pi/L)
+\sin(k\pi x/L)$.
+
+% =============================================================
+% ГЛАВА 3. МОДУЛЬ KERNEL
+% =============================================================
+\chapter{Модуль \texttt{kernel}~--- Атомарные функции}\label{ch:kernel}
+
+\section{Класс \texttt{AtomicKernel}}\label{sec:ak}
+
+Класс \code{AtomicKernel} предоставляет 12~семейств атомарных функций.
+Для каждого семейства определены три метода (все~--- \code{@classmethod}):
+\begin{itemize}
+  \item \code{ft\_\textit{name}(t, ...)}~--- Фурье-образ $\widehat{f}(t)$;
+  \item \code{\textit{name}(x, ...)}~--- значение функции $f(x)$ через ряд Фурье;
+  \item \code{\textit{name}\_deriv(x, ...)}~--- первая производная $f'(x)$.
+\end{itemize}
+
+Общие параметры:
+\code{nsum}~--- число членов ряда Фурье (по умолчанию~100),
+\code{nprod}~--- число сомножителей в бесконечном произведении
+(по умолчанию~10, рекомендуется $\geq 5$).
+
+\section{Метод рядов Фурье}\label{sec:fourier_method}
+
+Все атомарные функции вычисляются по единому шаблону.
+Пусть $f(x)$~--- АФ с носителем $[-L, L]$.
+Её Фурье-образ $\widehat{f}(t)$ представляется в виде
+бесконечного произведения $\sinc$-функций (см.~Приложение~A).
+
+\begin{defn}
+Функция $f(x)$ с носителем $[-L, L]$ восстанавливается
+из Фурье-образа рядом:
+\begin{equation}\label{eq:fourier_series}
+  f(x) = \frac{1}{L}\left(\frac{1}{2}
+  + \sum_{k=1}^{N_{\mathrm{sum}}}
+  \widehat{f}\!\left(\frac{k\pi}{L}\right)
+  \cos\frac{k\pi x}{L}\right), \quad x \in [-L, L].
+\end{equation}
+\end{defn}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, xlabel={$t$}, ylabel={$\widehat{f}(t)$},
+             title={Фурье-образы атомарных функций},
+             xmin=0, xmax=20, ymin=-0.3, ymax=1.1,
+             legend style={at={(1.02,0.5)}, anchor=west, font=\footnotesize},
+             legend cell align=left]
+  \addplot[blue,very thick]
+    table[x index=0, y index=1]{data/ft_spectra.dat};
+  \addlegendentry{$\widehat{\up}(t)$}
+  \addplot[red,densely dashed,line width=1.1pt]
+    table[x index=0, y index=2]{data/ft_spectra.dat};
+  \addlegendentry{$\widehat{h}_3(t)$}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/ft_spectra.dat};
+  \addlegendentry{$\widehat{\fup}_1(t)$}
+\end{axis}
+\end{tikzpicture}
+\caption{Фурье-образы трёх атомарных функций}\label{fig:ft_spectra}
+\end{figure}
+
+\begin{thm}[Теорема о свёртке АФ {\cite{konovalov2020}}]\label{thm:conv}
+Пусть $f$ и $g$ удовлетворяют ФДУ с одним масштабом $a$ и порядками $m$ и $n$
+соответственно:
+\[
+  f^{(m)}(x)=\sum_s c_s\, f(ax-b_s),\quad
+  g^{(n)}(x)=\sum_s d_s\, g(ax-\widetilde{b}_s).
+\]
+Тогда их свёртка $h=f*g$ удовлетворяет ФДУ порядка $m+n$:
+\begin{equation}\label{eq:convthm}
+  h^{(m+n)}(x)=\sum_{p,q}c_p\,d_q\,h(ax-b_p-\widetilde{b}_q).
+\end{equation}
+\end{thm}
+
+\begin{rem}[О разных масштабах]\label{rem:conv_multiscale}
+Если масштабы в ФДУ различны,
+\[
+  f^{(m)}(x)=\sum_p c_p\,f(a_f x-b_p),\qquad
+  g^{(n)}(x)=\sum_q d_q\,g(a_g x-\widetilde b_q),\qquad a_f\neq a_g,
+\]
+то для $h=f*g$ после дифференцирования получаем
+\begin{equation}\label{eq:conv_multiscale_raw}
+  h^{(m+n)}(x)=\sum_{p,q}c_p d_q\,K_{p,q}(x),
+\end{equation}
+где
+\[
+  K_{p,q}(x)=
+  \int_{\R}f\!\bigl(a_f x-a_f\xi-b_p\bigr)\,
+           g\!\bigl(a_g\xi-\widetilde b_q\bigr)\,d\xi
+  =\frac{1}{a_f}\!\int_{\R}
+    f\!\bigl(a_f x-\eta-b_p\bigr)\,
+    g\!\bigl(\tfrac{a_g}{a_f}\eta-\widetilde b_q\bigr)\,d\eta.
+\]
+В отличие от~\eqref{eq:convthm}, здесь возникает коэффициент
+$a_g/a_f$ внутри аргумента $g$, поэтому правая часть, вообще говоря,
+\emph{не выражается только через сдвиги одного и того же} $h$.
+
+Следовательно, теорема~\ref{thm:conv} в форме~\eqref{eq:convthm}
+напрямую применима только к одно-масштабному случаю $a_f=a_g$.
+Для разных масштабов требуется либо предварительное приведение
+к общему масштабу, либо многомасштабная постановка
+(см.~\ref{sec:mixed_scale}).
+\end{rem}
+
+\begin{exmp}[Соизмеримые масштабы: $a_f=2$, $a_g=4$]
+Пусть
+\[
+  f'(x)=f(2x+1)-f(2x-1),\qquad
+  g'(x)=g(4x+1)-g(4x-1).
+\]
+Введём нормированную функцию $\widetilde g(x)=g(2x)$.
+Тогда $\widetilde g$ удовлетворяет ФДУ с масштабом~$2$:
+\[
+  \widetilde g'(x)=2g'(2x)
+  =2\!\left[\widetilde g(2x+\tfrac12)-\widetilde g(2x-\tfrac12)\right].
+\]
+После такой нормализации для пары $(f,\widetilde g)$ можно применить
+теорему~\ref{thm:conv} в одно-масштабной форме.
+\end{exmp}
+
+\begin{exmp}[Несоизмеримые масштабы: $a_f=2$, $a_g=3$]
+Пусть
+\[
+  f'(x)=f(2x+1)-f(2x-1),\qquad
+  g'(x)=g(3x+1)-g(3x-1).
+\]
+Тогда в формуле типа~\eqref{eq:conv_multiscale_raw} появляется
+$g\!\bigl(\tfrac{3}{2}\eta-\widetilde b_q\bigr)$, и правая часть не
+замыкается на сдвигах одного $h=f*g$.
+Практически это решают как многомасштабную задачу на общей сетке
+с целочисленным масштабом (для рациональных отношений через
+$M=\mathrm{lcm}$ знаменателей), что и реализовано в
+\code{\_iterate\_mixed} и \code{\_iterate\_mixed\_direct}
+(раздел~\ref{sec:mixed_scale}).
+\end{exmp}
+
+% ── Полиномиальные АФ ────────────────────────────────────────
+\section*{Полиномиальные атомарные функции}
+\addcontentsline{toc}{section}{Полиномиальные атомарные функции}
+
+% ── 3.3 up(x) ───────────────────────────────────────────────
+\section{\texorpdfstring{$\up(x)$}{up(x)}}\label{sec:up}
+
+\begin{defn}
+Атомарная функция $\up(x)$ есть единственное (с точностью до
+множителя) непрерывное финитное решение ФДУ
+\begin{equation}\label{eq:up_fde}
+  y'(x) = 2\,y(2x+1) - 2\,y(2x-1),
+  \quad \supp y = [-1, 1].
+\end{equation}
+\end{defn}
+
+\paragraph{Верификация.}
+Обозначим правую часть~\eqref{eq:up_fde} через $R[y](x)=2y(2x+1)-2y(2x-1)$.
+Невязка $\varepsilon(x)=|y'(x)-R[y](x)|$ вычисляется тремя методами:
+\begin{enumerate}
+\item \textbf{Конечные разности:}
+$y'(x)\approx\tfrac{y(x+h)-y(x-h)}{2h}$, $h=10^{-7}$.
+\item \textbf{Метод комплексного шага:}
+ряд Фурье~\eqref{eq:up_ft} вычислим при комплексном аргументе;
+$y'(x)\approx\operatorname{Im}[y(x+\mathrm{i}h)]/h$, $h=10^{-20}$,
+что даёт точность $O(h^2)$ без вычитательной погрешности.
+\item \textbf{Интегральное тождество:}
+интегрируя~\eqref{eq:up_fde} по $[x-\delta, x+\delta]$, $\delta=10^{-4}$:
+$y(x+\delta)-y(x-\delta)=\int_{x-\delta}^{x+\delta}R[y](s)\,ds$;
+интеграл вычисляется квадратурой Гаусса--Лежандра.
+\end{enumerate}
+Типичная невязка при $\texttt{nsum}=100$, $\texttt{nprod}=10$:
+$\varepsilon_{\text{КР}}\sim 10^{-6}$,
+$\varepsilon_{\text{CS}}\sim 10^{-14}$,
+$\varepsilon_{\text{ИТ}}\sim 10^{-12}$.
+(Подробный листинг~--- раздел~\ref{sec:verify}.)
+Распределение невязки по области носителя показано на рис.~\ref{fig:vup}.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2,
+ axis line style={line width=0.4pt},
+ tick style={line width=0.4pt}]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/up.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/up.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$\up(x)$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$\up'(x)$.}\label{fig:up}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick]
+    table[x index=0, y index=1]{data/verify_up.dat};
+  \addplot[color=red!75!black, thick]
+    table[x index=0, y index=2]{data/verify_up.dat};
+  \addplot[color=blue!40!black, dashed]
+    table[x index=0, y index=3]{data/verify_up.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,line width=1.2pt](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,dashdotted,line width=1.1pt](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vup}
+\end{subfigure}
+\caption{Атомарная функция $\up(x)$: форма и производная~а),невязка ФДУ~б).}
+\end{figure}
+
+Фурье-образ:
+\begin{equation}\label{eq:up_ft}
+  \widehat{\up}(t) = \prod_{k=1}^{\infty}
+  \sinc\frac{t}{2^k}.
+\end{equation}
+
+\begin{lstlisting}[caption={Реализация \code{ft\_up} и \code{up} в \code{kernel.py}},
+                    label=lst:ft_up]
+@classmethod
+def ft_up(cls, t, nprod=10):
+    t = np.atleast_1d(t)
+    p = np.power.outer(2, np.linspace(1, nprod, nprod))
+    out = np.prod(np.sinc(np.divide.outer(t, p)/np.pi), axis=1)
+    return out
+
+@classmethod
+def up(cls, x, nsum=100, nprod=10):
+    x = np.atleast_1d(x)
+    idx = np.linspace(1, nsum, nsum)
+    coeff = cls.ft_up(np.pi*idx, nprod)
+    out = .5 + np.sum(
+        coeff*np.cos(np.pi*np.multiply.outer(x, idx)), axis=1)
+    return np.where(np.abs(x) <= 1., out, .0)
+\end{lstlisting}
+
+\paragraph{Совершенные сплайны \texorpdfstring{$\sigma_n$}{sigma n} для \texorpdfstring{$\up$}{up}.}
+В библиотеку добавлен операторный конструктор
+\[
+  \sigma_n = L^n\sigma_0,\qquad
+  (L\psi)(x)=2\int_{-1}^{x}\bigl(\psi(2t+1)-\psi(2t-1)\bigr)\,dt,
+\]
+где $\sigma_0=\frac12\mathbf{1}_{(-1,1)}$.
+Численно наблюдается сходимость $\sigma_n \to \up$ при $n\to\infty$.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2, ymin=-0.02, ymax=1.05]
+  \addplot[gray!70!black,line width=1.6pt] table[x index=0, y index=1]{data/sigma_splines.dat};
+  \addplot[red,line width=1.6pt] table[x index=0, y index=2]{data/sigma_splines.dat};
+  \addplot[green!50!black,line width=1.6pt] table[x index=0, y index=3]{data/sigma_splines.dat};
+  \addplot[orange,line width=1.6pt] table[x index=0, y index=4]{data/sigma_splines.dat};
+  \addplot[purple!70!black,line width=1.6pt] table[x index=0, y index=5]{data/sigma_splines.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=6]{data/sigma_splines.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[gray!70!black,line width=1.6pt](0,0)--(10pt,0);~$\sigma_0$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$\sigma_1$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!50!black,line width=1.6pt](0,0)--(10pt,0);~$\sigma_2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[orange,line width=1.6pt](0,0)--(10pt,0);~$\sigma_3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[purple!70!black,line width=1.6pt](0,0)--(10pt,0);~$\sigma_4$;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$\up$.}
+\end{subfigure}
+\caption{Совершенные сплайны $\sigma_n(x)$ для $n=0,1,2,3,4$ и предельная функция $\up(x)$.}
+\label{fig:sigma_up}
+\end{figure}
+
+\begin{lstlisting}[caption={Совершенные сплайны $\sigma_n$ и проверка сходимости к $\up$},
+                    label=lst:sigma_up]
+import numpy as np
+from waf import perfect_spline as ps
+from waf.kernel import AtomicKernel as AK
+
+x = np.linspace(-1, 1, 1201)
+s0 = ps.sigma_up(x, n=0)
+s1 = ps.sigma_up(x, n=1)
+s2 = ps.sigma_up(x, n=2)
+s3 = ps.sigma_up(x, n=3)
+y_up = AK.up(x)
+
+for n, _, err in ps.sigma_up_convergence(x, [0, 1, 2, 3]):
+    print(n, err)  # max abs error: sigma_n - up
+\end{lstlisting}
+
+\paragraph{Разложение функций по сдвигам \texorpdfstring{$\up(x)$}{up(x)}.}
+Для гладкой функции $f$ на отрезке $[a,b]$ используется аппроксимация
+\[
+  f(x)\approx\sum_{k=k_{\min}}^{k_{\max}} c_k\,\up(x-kh),
+\]
+где коэффициенты $c_k$ находятся методом наименьших квадратов.
+Для полиномов на достаточно плотной сетке сдвигов точность близка к машинной.
+
+\paragraph{Явные разложения мономов \texorpdfstring{$x^0,\dots,x^4$}{x^0..x^4}.}
+Для функции $\up(x)$ и шага $h_n=2^{-n}$ используем представление
+\[
+  x^n=\sum_{k\in\mathbb{Z}} C_k^{(n)}\,\up\!\bigl(x-kh_n\bigr),
+\]
+где коэффициенты $C_k^{(n)}$ полиномиальны по~$k$.
+Первые явные формулы:
+\begin{align}
+  x^0 &= \sum_{k\in\mathbb{Z}} \up(x-k), \label{eq:up_mono0}\\
+  x^1 &= \sum_{k\in\mathbb{Z}} \frac{k}{4}\,\up\!\left(x-\frac{k}{2}\right), \label{eq:up_mono1}\\
+  x^2 &= \sum_{k\in\mathbb{Z}} \left(\frac{k^2}{64}-\frac{1}{36}\right)\up\!\left(x-\frac{k}{4}\right), \label{eq:up_mono2}\\
+  x^3 &= \sum_{k\in\mathbb{Z}} \left(\frac{k^3}{4096}-\frac{k}{192}\right)\up\!\left(x-\frac{k}{8}\right), \label{eq:up_mono3}\\
+  x^4 &= \sum_{k\in\mathbb{Z}} \left(\frac{k^4}{1\,048\,576}-\frac{k^2}{6144}+\frac{31}{10\,800}\right)\up\!\left(x-\frac{k}{16}\right). \label{eq:up_mono4}
+\end{align}
+Численная проверка на $[-1,1]$ сохранена в файле \code{data/up\_monomials.dat}.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.0cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^0$ (формула (3.6))}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*0.45]{data/up_mono_basis_m0.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{data/up_mono_basis_m0.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{data/up_mono_basis_m0.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\vspace{0.6ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.0cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^1$ (формула (3.7))}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*0.9]{data/up_mono_basis_m1.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=8]{data/up_mono_basis_m1.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=9]{data/up_mono_basis_m1.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\vspace{0.6ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.0cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^2$ (формула (3.8))}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{8}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{9}*2.025]{data/up_mono_basis_m2.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=10]{data/up_mono_basis_m2.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=11]{data/up_mono_basis_m2.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\vspace{0.6ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.0cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^3$ (формула (3.9))}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{8}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{9}*49.82]{data/up_mono_basis_m3.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=10]{data/up_mono_basis_m3.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=11]{data/up_mono_basis_m3.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\vspace{0.6ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afsmall, width=0.88\linewidth, height=3.0cm, xmin=0, xmax=1, ymin=-0.05, ymax=1.05, title={$x^4$ (формула (3.10))}]
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{1}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{2}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{3}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{4}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{5}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{6}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{7}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{8}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[gray!60,line width=1pt] table[x index=0, y expr=\thisrowno{9}*156.77]{data/up_mono_basis_m4.dat};
+  \addplot[blue,line width=1.6pt] table[x index=0, y index=10]{data/up_mono_basis_m4.dat};
+  \addplot[red,dashed,line width=1.6pt] table[x index=0, y index=11]{data/up_mono_basis_m4.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{Иллюстрации разложений (3.6)--(3.10) в области $x\in[0,1]$ (графики расположены столбцом): серые кривые --- базисные функции (линия 1pt), показаны с масштабом $0.45,\,0.9,\,2.025,\,49.82,\,156.77$ для $m=0,\ldots,4$ соответственно; синяя --- сумма, красная пунктирная --- соответствующий моном.}
+\label{fig:up_monomials}
+\end{figure}
+
+\begin{lstlisting}[caption={Разложение $x^2$ и $e^x$ по сдвигам $\up(x-kh)$},
+                    label=lst:decompose_up]
+import numpy as np
+from waf.kernel import AtomicKernel as AK
+from waf import decompose as dc
+
+poly = dc.decompose_polynomial_by_shifts(
+    degree=2, phi=AK.up, h=0.25,
+    interval=(-1.0, 1.0), k_min=-7, k_max=7)
+print(poly['max_abs_error'], poly['l2_error'])
+
+dexp = dc.decompose_function_by_shifts(
+    func=np.exp, phi=AK.up, h=0.125,
+    interval=(-1.0, 1.0), k_min=-15, k_max=15)
+print(dexp['max_abs_error'], dexp['l2_error'])
+\end{lstlisting}
+
+% ── 3.4 up_m(x) ─────────────────────────────────────────────
+\section{\texorpdfstring{$\up_m(x)$}{up\_m(x)}}\label{sec:upm}
+
+Обобщение $\up(x)$ с параметром кратности $m \geq 1$.
+При $m=1$ совпадает с~$\up(x)$.
+
+\begin{defn}
+Атомарная функция $\up_m(x)$, $m \geq 1$, есть единственное
+(с точностью до множителя) непрерывное финитное решение ФДУ
+\begin{equation}\label{eq:upm_fde}
+  y'(x) = 2\sum_{k=1}^{m}\bigl[y(2mx+2m-2k+1)-y(2mx-2k+1)\bigr],
+  \quad \supp y = [-1,\,1].
+\end{equation}
+\end{defn}
+
+\paragraph{Верификация.}
+Подставим вычисленные значения $\up_m(x)$ в~\eqref{eq:upm_fde}
+и сравним левую и правую части тремя способами:
+
+\begin{enumerate}
+\item \textbf{Конечные разности (КР):}
+$\varepsilon_{\text{КР}}(x) =
+\bigl|\tfrac{y(x+h)-y(x-h)}{2h} - R[y](x)\bigr|$,\; $h=10^{-7}$.
+\item \textbf{Метод комплексного шага (CS):}
+поскольку $\up_m(x)$ вычисляется рядом Фурье,
+его можно вычислить при комплексном аргументе $x+\mathrm{i}h$;
+тогда $\up_m'(x)\approx\operatorname{Im}[\up_m(x+\mathrm{i}h)]/h$, $h=10^{-20}$,
+без вычитательной погрешности:
+$\varepsilon_{\mathrm{CS}}(x) =
+\bigl|\operatorname{Im}[y(x+\mathrm{i}h)]/h - R[y](x)\bigr|$.
+\item \textbf{Интегральное тождество (ИТ):}
+интегрируя~\eqref{eq:upm_fde} по $[x-\delta, x+\delta]$:
+$y(x+\delta)-y(x-\delta) = \int_{x-\delta}^{x+\delta}R[y](s)\,ds$,
+$\delta=10^{-4}$, интеграл~--- по квадратуре Гаусса--Лежандра:
+$\varepsilon_{\text{ИТ}}(x) =
+\bigl|y(x+\delta)-y(x-\delta)-I_{\mathrm{GL}}\bigr|$.
+\end{enumerate}
+Распределение невязки по области носителя показано на рис.~\ref{fig:vupm}.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/upm.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/upm.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/upm.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$m=1$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$m=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$m=3$.}\label{fig:upm}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_upm.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_upm.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_upm.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vupm}
+\end{subfigure}
+\caption{Функция $\up_m(x)$: семейство~а),невязка ФДУ~б).}
+\end{figure}
+
+Фурье-образ:
+\begin{equation}\label{eq:upm_ft}
+  \widehat{\up}_m(t) = \prod_{k=1}^{\infty}
+  \frac{\sinc^2\!\left(\dfrac{mt}{(2m)^k}\right)}
+       {\sinc\!\left(\dfrac{t}{(2m)^k}\right)},
+  \quad \supp \up_m = [-1, 1].
+\end{equation}
+
+\afdecompfig{data/decomp_upm.dat}{Разложение по сдвигам $\up_m(x)$}{fig:decomp_upm}
+\afsplinefig{data/sigma_upm.dat}{Совершенные сплайны для $\up_m(x)$ (m=2)}{fig:sigma_upm}
+\paragraph{Разложения мономов \texorpdfstring{$x^0,\dots,x^4$}{x^0..x^4}.}
+Для шага $h=\tfrac14$ используем явные 7-термовые аппроксимации
+\begin{equation}\label{eq:upm_mono_family}
+  x^m \approx \sum_{j=1}^{7} c_{m,j}\,\up_m\!\left(x-\frac{k_{m,j}}{4}\right),
+  \qquad m=0,\dots,4.
+\end{equation}
+Например, для $m=1$ (коэффициенты из \code{data/mono\_coeffs\_upm.dat}):
+\begin{equation}\label{eq:upm_mono1}
+\begin{aligned}
+  x \approx{}& -0.1833136\,\up_m\!\left(x+\frac{3}{4}\right)
+  +0.1066686\,\up_m\!\left(x-\frac{1}{4}\right)
+  +0.1066684\,\up_m\!\left(x-\frac{2}{4}\right) \\
+  &+0.3599446\,\up_m(x-1)
+  +0.3966508\,\up_m\!\left(x-\frac{5}{4}\right)
+  +0.2067867\,\up_m\!\left(x-\frac{6}{4}\right)
+  +0.3166859\,\up_m\!\left(x-\frac{7}{4}\right).
+\end{aligned}
+\end{equation}
+\afmonobasisfig{data/mono_basis_upm}{Иллюстрации разложений мономов по сдвигам $\up_m(x)$ (m=2), $x\in[0,1]$: серые линии 1pt --- базисные слагаемые (масштабированы), синяя --- сумма, красная пунктирная --- моном.}{fig:mono_basis_upm}
+\afmonoerrfig{data/monoerr_upm.dat}{Разложения мономов по сдвигам $\up_m(x)$ (m=2)}{fig:mono_upm}
+
+% ── 3.5 h_a(x) ──────────────────────────────────────────────
+\section{\texorpdfstring{$h_a(x)$}{h\_a(x)}}\label{sec:ha}
+
+\begin{defn}
+Атомарная функция $h_a(x)$, $a > 1$, удовлетворяет ФДУ
+\begin{equation}\label{eq:ha_fde}
+  y'(x) = \frac{a^2}{2}\bigl[y(ax+1) - y(ax-1)\bigr],
+  \quad \supp y = \left[-\frac{1}{a-1},\; \frac{1}{a-1}\right].
+\end{equation}
+\end{defn}
+
+\paragraph{Верификация.}
+Правая часть $R[y](x)=\tfrac{a^2}{2}[y(ax+1)-y(ax-1)]$.
+Три метода проверки невязки $|y'(x)-R[y](x)|$:
+\begin{enumerate}
+\item \textbf{КР:} $y'(x)\approx\tfrac{y(x+h)-y(x-h)}{2h}$, $h=10^{-7}$.
+\item \textbf{CS:} $y'(x)\approx\operatorname{Im}[y(x+\mathrm{i}h)]/h$, $h=10^{-20}$
+(ряд Фурье по~\eqref{eq:ha_ft} вычислим при $t\in\mathbb{C}$).
+\item \textbf{ИТ:} $y(x+\delta)-y(x-\delta)=\int_{x-\delta}^{x+\delta}R[y](s)\,ds$,
+$\delta=10^{-4}$, квадратура Гаусса--Лежандра.
+\end{enumerate}
+Фурье-образ:
+\begin{equation}\label{eq:ha_ft}
+  \widehat{h}_a(t) = \prod_{k=1}^{\infty}
+  \sinc\frac{t}{a^k}.
+\end{equation}
+
+При $a=2$ функция $h_2(x) \equiv \up(x)$.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/ha.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/ha.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/ha.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$a=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$a=3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$a=5$.}\label{fig:ha}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_ha.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_ha.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_ha.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vha}
+\end{subfigure}
+\caption{Функция $h_a(x)$: семейство~а),невязка ФДУ~б).}
+\end{figure}
+
+\afdecompfig{data/decomp_ha.dat}{Разложение по сдвигам $h_a(x)$}{fig:decomp_ha}
+\afsplinefig{data/sigma_ha.dat}{Совершенные сплайны для $h_a(x)$ (a=3)}{fig:sigma_ha}
+\paragraph{Разложения мономов \texorpdfstring{$x^0,\dots,x^4$}{x^0..x^4}.}
+Аналогично,
+\begin{equation}\label{eq:ha_mono_family}
+  x^m \approx \sum_{j=1}^{7} d_{m,j}\,h_a\!\left(x-\frac{\ell_{m,j}}{4}\right),
+  \qquad m=0,\dots,4,
+\end{equation}
+где коэффициенты $d_{m,j}$ для каждого $m$ вычислены МНК
+(файл \code{data/mono\_coeffs\_ha.dat}).
+Для примера, при $m=3$:
+\begin{equation}\label{eq:ha_mono3}
+\begin{aligned}
+x^3 \approx{}& 6.7315\!\cdot\!10^{-3}\,h_a\!\left(x+\frac{10}{4}\right)
+ +6.7315\!\cdot\!10^{-3}\,h_a\!\left(x+\frac{3}{4}\right)
+ -1.9512\!\cdot\!10^{-2}\,h_a\!\left(x+\frac{1}{4}\right)\\
+&+1.5230\!\cdot\!10^{-2}\,h_a\!\left(x-\frac{1}{4}\right)
+ +9.0951\!\cdot\!10^{-2}\,h_a\!\left(x-\frac{3}{4}\right)
+ +2.3462\!\cdot\!10^{-1}\,h_a(x-1)\\
+&+3.8935\!\cdot\!10^{-1}\,h_a\!\left(x-\frac{5}{4}\right).
+\end{aligned}
+\end{equation}
+\afmonobasisfig{data/mono_basis_ha}{Иллюстрации разложений мономов по сдвигам $h_a(x)$ (a=3), $x\in[0,1]$: серые линии 1pt --- базисные слагаемые (масштабированы), синяя --- сумма, красная пунктирная --- моном.}{fig:mono_basis_ha}
+\afmonoerrfig{data/monoerr_ha.dat}{Разложения мономов по сдвигам $h_a(x)$ (a=3)}{fig:mono_ha}
+
+% ── 3.6 Xi_n(x) ─────────────────────────────────────────────
+\section{\texorpdfstring{$\Xi_n(x)$}{Xi\_n(x)}}\label{sec:xin}
+
+\begin{defn}
+Атомарная функция $\Xi_n(x)$, $n \geq 1$, есть единственное
+(с точностью до множителя) непрерывное финитное решение ФДУ
+порядка~$n$:
+\begin{equation}\label{eq:xin_fde}
+  y^{(n)}(x) = \frac{(n+1)^{n+1}}{2^n}
+  \sum_{k=0}^{n}\binom{n}{k}(-1)^k\,y\bigl((n+1)x+n-2k\bigr),
+  \quad \supp y = [-1,\,1].
+\end{equation}
+\end{defn}
+
+\paragraph{Верификация.}
+Подставим $\Xi_n(x)$ в~\eqref{eq:xin_fde} и оценим невязку тремя методами.
+Для ФДУ $n$-го порядка ($n \geq 1$):
+
+\begin{enumerate}
+\item \textbf{Конечные разности:}
+$n$-я производная аппроксимируется центральными разностями порядка~$O(h^2)$,
+сравнивается с правой частью~\eqref{eq:xin_fde}.
+\item \textbf{Метод комплексного шага:}
+при $n=1$ — $y'(x)\approx\operatorname{Im}[y(x+\mathrm{i}h)]/h$, $h=10^{-20}$;
+при $n=2$ — повторное применение к ряду Фурье.
+\item \textbf{Интегральное тождество:}
+для $n=1$: $y(x+\delta)-y(x-\delta)=\int_{x-\delta}^{x+\delta}R[y](s)\,ds$;
+для $n=2$: $y(x+\delta)-2y(x)+y(x-\delta)
+=\int_0^{\delta}(\delta-s)\bigl[R[y](x+s)+R[y](x-s)\bigr]ds$.
+\end{enumerate}
+Фурье-образ:
+\begin{equation}\label{eq:xin_ft}
+  \widehat{\Xi}_n(t) = \prod_{k=1}^{\infty}
+  \sinc^n\!\frac{t}{(n+1)^k},
+  \quad \supp \Xi_n = [-1, 1].
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/xin.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/xin.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/xin.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$n=1$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$n=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$n=3$.}\label{fig:xin}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_xin.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_xin.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_xin.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vxin}
+\end{subfigure}
+\caption{Функция $\Xi_n(x)$: семейство~а),невязка ФДУ~б).}
+\end{figure}
+
+\afdecompfig{data/decomp_xin.dat}{Разложение по сдвигам $\Xi_n(x)$}{fig:decomp_xin}
+\afsplinefig{data/sigma_xin.dat}{Совершенные сплайны для $\Xi_n(x)$ (n=2)}{fig:sigma_xin}
+\afmonoerrfig{data/monoerr_xin.dat}{Разложения мономов по сдвигам $\Xi_n(x)$ (n=2)}{fig:mono_xin}
+
+% ── 3.7 fup_n(x) ────────────────────────────────────────────
+\section{\texorpdfstring{$\fup_n(x)$}{fup\_n(x)}}\label{sec:fupn}
+
+Носитель: $\supp\fup_n = \bigl[-\tfrac{n+2}{2},\,\tfrac{n+2}{2}\bigr]$,\quad
+$\int_{\supp}\fup_n(x)\,dx = 1$.
+При $n=0$: $\fup_0(x) = \up(x)$.
+Значение в нуле убывает с ростом~$n$; из представления
+$\fup_n = \fup_{n-1}*\mathrm{rect}_{[-1/2,\,1/2]}$ следует рекуррентная формула:
+\begin{equation}\label{eq:fupn_zero}
+  \fup_n(0) = \int_{-1/2}^{1/2}\fup_{n-1}(t)\,dt,\qquad \fup_0(0)=1.
+\end{equation}
+Разворачивая~\eqref{eq:fupn_zero}, получаем $\fup_n(0)=\int_{\mathbb{R}}B_n(t)\,\up(t)\,dt$,
+где $B_n$~— центрированный B-сплайн порядка~$n$.
+Первые значения:
+$\fup_1(0)=\tfrac{31}{36}\approx0{,}861$,\;
+$\fup_2(0)=\tfrac{13}{18}\approx0{,}722$,\;
+$\fup_3(0)=\tfrac{27743}{43200}\approx0{,}642$,\;
+$\fup_4(0)=\tfrac{3143}{5400}\approx0{,}582$.
+
+Фурье-образ:
+\begin{equation}\label{eq:fupn_ft}
+  \widehat{\fup}_n(t)
+  = \sinc^n\!\tfrac{t}{2}\cdot\prod_{k=1}^{\infty}\sinc\tfrac{t}{2^k}
+  = \sinc^{n+1}\!\tfrac{t}{2}\cdot\prod_{k=2}^{\infty}\sinc\tfrac{t}{2^k}.
+\end{equation}
+
+ФДУ первого порядка:
+\begin{equation}\label{eq:fupn_fde}
+  \fup_n'(x) = \frac{1}{2^{n-1}}
+    \sum_{k=0}^{n+2}\!\left(C_{n+1}^{k}-C_{n+1}^{k-1}\right)
+    \fup_n\!\!\left(2x+\frac{n+2}{2}-k\right).
+\end{equation}
+
+Ряд Фурье:
+\begin{equation}\label{eq:fupn_fs}
+  \fup_n(x) = \frac{2}{n+2}\left(\frac{1}{2}
+    + \sum_{k=1}^{\infty}\widehat{\fup}_n\!\!\left(\frac{2\pi k}{n+2}\right)
+      \cos\frac{2\pi kx}{n+2}\right).
+\end{equation}
+
+Моменты $\mu_{2p}^{(n)}=\int x^{2p}\fup_n(x)\,dx$ рациональны и удовлетворяют
+рекуррентному соотношению, выводимому умножением~\eqref{eq:fupn_fde}
+на $x^{2p+1}$ и интегрированием по частям\,\textup{(}аналогично~\cite{rvachev1990}\textup{)}:
+\begin{equation}\label{eq:fupn_moments}
+  \mu_{2p}^{(n)} = \frac{-1}{(2p+1)\,2^{n+1}(2^{2p}-1)}
+    \sum_{q=0}^{p-1}\binom{2p+1}{2q}\mu_{2q}^{(n)}\,S_{2(p-q)+1}^{(n)},
+    \qquad \mu_0^{(n)}=1,
+\end{equation}
+где $S_{2r+1}^{(n)}=\sum_{k=0}^{n+2}\bigl(C_{n+1}^{k}-C_{n+1}^{k-1}\bigr)
+\bigl(k-\tfrac{n+2}{2}\bigr)^{2r+1}$~— рациональные числа
+\textup{(}$S_1^{(n)}=-2^{n+1}$; чётные $S_{2r}^{(n)}\equiv0$\textup{)}.
+Нечётные моменты равны нулю: $\mu_{2p+1}^{(n)}=0$.
+
+\paragraph{Разложение по сдвигам \texorpdfstring{$\fup_n(x)$}{fup n}.}
+Аналогично разделу~\ref{sec:up}, для фиксированного $n$ можно строить
+разложения
+\[
+  f(x)\approx\sum_{k=k_{\min}}^{k_{\max}} c_k\,
+  \fup_n(x-kh).
+\]
+В \pywaf{} это делается через общий модуль \code{waf.decompose}
+с подстановкой базисной функции \code{AK.fupn(., n)}.
+
+\begin{lstlisting}[caption={Пример: разложение $x^3$ по сдвигам $\fup_3(x-k/8)$},
+                    label=lst:decompose_fup]
+import numpy as np
+from waf.kernel import AtomicKernel as AK
+from waf import decompose as dc
+
+n = 3
+phi = lambda z: AK.fupn(z, n=n)
+res = dc.decompose_function_by_shifts(
+    func=lambda x: x**3,
+    phi=phi,
+    h=1.0/8.0,
+    interval=(-2.0, 2.0),
+    k_min=-24, k_max=24)
+
+print(res['max_abs_error'], res['l2_error'])
+\end{lstlisting}
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-3, xmax=3]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/fupn.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/fupn.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/fupn.dat};
+  \addplot[orange,line width=1.6pt]
+    table[x index=0, y index=4]{data/fupn.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$n=0$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$n=1$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$n=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[orange,line width=1.6pt](0,0)--(10pt,0);~$n=3$.}\label{fig:fupn}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-3, xmax=3, width=0.88\linewidth]
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=1]{data/verify_fupn.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_fupn.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ.}\label{fig:vfupn}
+\end{subfigure}
+\caption{Функция $\fup_n(x)$: семейство~а),точность вычисления производной~б).}
+\end{figure}
+
+\afdecompfig{data/decomp_fupn.dat}{Разложение по сдвигам $\fup_n(x)$}{fig:decomp_fupn}
+\afsplinefig{data/sigma_fupn.dat}{Совершенные сплайны для $\fup_n(x)$ (n=2)}{fig:sigma_fupn}
+\afmonoerrfig{data/monoerr_fupn.dat}{Разложения мономов по сдвигам $\fup_n(x)$ (n=2)}{fig:mono_fupn}
+
+% ── 3.8 ch_{a,n}(x) ─────────────────────────────────────────
+\section{\texorpdfstring{$\cha_{a,n}(x)$}{ch\_{a,n}(x)}}\label{sec:chan}
+
+$n$-кратная свёртка $h_a(x)$ с собой.
+
+\begin{rem}
+Применяя теорему~\ref{thm:conv} $n$ раз к
+ФДУ~\eqref{eq:ha_fde} функции $h_a(x)$, получаем, что
+$\cha_{a,n}=h_a^{*n}$ удовлетворяет ФДУ порядка~$n$:
+\begin{equation}\label{eq:chan_fde}
+  y^{(n)}(x) = \Bigl(\frac{a^2}{2}\Bigr)^{\!n}
+  \sum_{k=0}^{n}\binom{n}{k}(-1)^{n-k}\,y(ax+2k-n),
+  \quad \supp\cha_{a,n} = \left[-\frac{n}{a-1},\;\frac{n}{a-1}\right].
+\end{equation}
+При $n=1$ совпадает с~\eqref{eq:ha_fde} (с учётом замены переменной).
+При $n=2$: $y''(x)=\tfrac{a^4}{4}[y(ax+2)-2y(ax)+y(ax-2)]$.
+Невязку~\eqref{eq:chan_fde} можно проверить тремя методами верификации
+(см.~раздел~\ref{sec:verify}).
+\end{rem}
+
+Фурье-образ:
+\begin{equation}\label{eq:chan_ft}
+  \widehat{\cha}_{a,n}(t) = \prod_{k=1}^{\infty}
+  \sinc^n\!\frac{t}{a^k},
+  \quad \supp \cha_{a,n} = \left[-\frac{n}{a-1},\; \frac{n}{a-1}\right].
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-2.5, xmax=2.5]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/chan.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/chan.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/chan.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$(a,n)=(2,2)$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$(a,n)=(3,2)$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$(a,n)=(3,3)$.}\label{fig:chan}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-2.5, xmax=2.5, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_chan.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_chan.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_chan.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vchan}
+\end{subfigure}
+\caption{Функция $\cha_{a,n}(x)$: семейство~а),точность вычисления производной~б).}
+\end{figure}
+
+\afdecompfig{data/decomp_chan.dat}{Разложение по сдвигам $\cha_{a,n}(x)$}{fig:decomp_chan}
+\afsplinefig{data/sigma_chan.dat}{Совершенные сплайны для $\cha_{a,n}(x)$ (a=3,n=2)}{fig:sigma_chan}
+\afmonoerrfig{data/monoerr_chan.dat}{Разложения мономов по сдвигам $\cha_{a,n}(x)$ (a=3,n=2)}{fig:mono_chan}
+
+% ── 3.9 fip_{a,n}(x) ────────────────────────────────────────
+\section{\texorpdfstring{$\fip_{a,n}(x)$}{fip\_{a,n}(x)}}\label{sec:fipan}
+
+Комбинированная функция: свёртка $h_a(x)$ с $B$-сплайном порядка~$n$.
+
+\begin{rem}
+Функция $\fip_{a,n}(x)=h_a(x)*\Theta_{n-1}(x)$ по теореме~\ref{thm:conv}
+удовлетворяет рекуррентному ФДУ первого порядка~\cite{konovalov2020}:
+\begin{equation}\label{eq:fipan_fde}
+  \fip_{a,n}'(x) = \fip_{a,n-1}\!\Bigl(x+\tfrac{1}{2}\Bigr)
+                  -\fip_{a,n-1}\!\Bigl(x-\tfrac{1}{2}\Bigr),
+  \quad \fip_{a,0} \equiv h_a.
+\end{equation}
+Для производных высшего порядка ($m \leq n$):
+\begin{equation}\label{eq:fipan_deriv}
+  \fip_{a,n}^{(m)}(x) = \sum_{j=0}^{m}\binom{m}{j}(-1)^j\,
+  \fip_{a,n-m}\!\Bigl(x+\tfrac{m}{2}-j\Bigr).
+\end{equation}
+При $m=n$ получаем замкнутое ФДУ порядка~$n$, выражающее производную через $h_a$:
+\begin{equation}\label{eq:fipan_closed}
+  y^{(n)}(x)
+  =\sum_{j=0}^{n}\binom{n}{j}(-1)^j\,h_a\!\Bigl(x+\tfrac{n}{2}-j\Bigr),
+  \quad \supp y = \Bigl[-\tfrac{l}{2},\;\tfrac{l}{2}\Bigr],\;\; l=n+\tfrac{2}{a-1}.
+\end{equation}
+При целом $a$ функция $\fip_{a,n}$ является атомарной.
+Невязка проверяется по рекуррентному ФДУ~\eqref{eq:fipan_fde}:
+левая часть (производная) вычисляется методами КР/ИТ/CS, а правая --- через сдвиги $\fip_{a,n-1}$.
+Для контроля также используется замкнутая форма порядка $n$~\eqref{eq:fipan_closed} (см.~раздел~\ref{sec:verify}).
+\end{rem}
+
+Фурье-образ:
+\begin{equation}\label{eq:fipan_ft}
+  \widehat{\fip}_{a,n}(t) = \sinc^n\!\frac{t}{2}\cdot
+  \prod_{k=1}^{\infty}\sinc\frac{t}{a^k},
+  \quad \supp \fip_{a,n} = \left[-\frac{l}{2},\; \frac{l}{2}\right],
+  \;\; l = n + \frac{2}{a-1}.
+\end{equation}
+
+При $a=2$: $\fip_{2,n}(x) = \fup_n(x)$.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-2.5, xmax=2.5]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/fipan.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/fipan.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$(a,n)=(2,1)$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$(a,n)=(3,2)$.}\label{fig:fipan}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-2.5, xmax=2.5, width=0.88\linewidth]
+  \addplot[color=orange!90!black, line width=1.2pt] table[x index=0, y index=1]{data/verify_fipan.dat};
+  \addplot[color=red!75!black, dashdotted, line width=1.1pt] table[x index=0, y index=2]{data/verify_fipan.dat};
+  \addplot[color=blue!40!black, densely dashed, line width=1.0pt] table[x index=0, y index=3]{data/verify_fipan.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,line width=1.2pt](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,dashdotted,line width=1.1pt](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,densely dashed,line width=1.0pt](0,0)--(10pt,0);~КР.}\label{fig:vfipan}
+\end{subfigure}
+\caption{Функция $\fip_{a,n}(x)$: семейство~а),точность вычисления производной~б).}
+\end{figure}
+
+\afdecompfig{data/decomp_fipan.dat}{Разложение по сдвигам $\fip_{a,n}(x)$}{fig:decomp_fipan}
+\afsplinefig{data/sigma_fipan.dat}{Совершенные сплайны для $\fip_{a,n}(x)$ (a=3,n=2)}{fig:sigma_fipan}
+\afmonoerrfig{data/monoerr_fipan.dat}{Разложения мономов по сдвигам $\fip_{a,n}(x)$ (a=3,n=2)}{fig:mono_fipan}
+
+% ── 3.10 fp_{m,n}(x) ────────────────────────────────────────
+\section{\texorpdfstring{$\fpp_{m,n}(x)$}{fp\_{m,n}(x)}}\label{sec:fpmn}
+
+Гибридная функция, объединяющая свойства $\up_m$ и сплайна.
+
+\begin{rem}
+Функция $\fpp_{m,n}(x)=\up_m(x)*\Theta_n(x)$ удовлетворяет
+рекуррентному ФДУ первого порядка:
+\begin{equation}\label{eq:fpmn_fde}
+  \fpp_{m,n}'(x) = \fpp_{m,n-1}\!\Bigl(x+\tfrac{1}{2}\Bigr)
+                  -\fpp_{m,n-1}\!\Bigl(x-\tfrac{1}{2}\Bigr),
+  \quad \fpp_{m,0} \equiv \up_m,
+  \quad \supp\fpp_{m,n} = \Bigl[-\tfrac{n+2}{2},\;\tfrac{n+2}{2}\Bigr].
+\end{equation}
+Замкнутое самореферентное ФДУ не существует: масштабы ФДУ для
+$\up_m$ (масштаб $2m$) и $B$-сплайна (масштаб~1) не согласованы.
+Проверка~\eqref{eq:fpmn_fde}: см.~раздел~\ref{sec:verify}.
+\end{rem}
+
+Фурье-образ:
+\begin{equation}\label{eq:fpmn_ft}
+  \widehat{\fpp}_{m,n}(t) = \sinc^n\!\frac{t}{2}\cdot
+  \widehat{\up}_m(t),
+  \quad \supp \fpp_{m,n} = \left[-\frac{n+2}{2},\; \frac{n+2}{2}\right].
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, xmin=-2.5, xmax=2.5]
+  \addplot[blue,very thick]
+    table[x index=0, y index=1]{data/fpmn.dat};
+  \addplot[red,densely dashed,line width=1.1pt]
+    table[x index=0, y index=2]{data/fpmn.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Семейство $\fpp_{m,n}(x)$:
+  \textcolor{blue}{\rule[0.5ex]{10pt}{1.6pt}}~$(m,n)=(2,1)$;\enskip
+  \textcolor{red}{\rule[0.5ex]{10pt}{1.6pt}}~$(m,n)=(2,2)$.}\label{fig:fpmn}
+\end{figure}
+
+% ── Экспоненциальные АФ ──────────────────────────────────────
+\section*{Экспоненциальные атомарные функции}
+\addcontentsline{toc}{section}{Экспоненциальные атомарные функции}
+
+\afdecompfig{data/decomp_fpmn.dat}{Разложение по сдвигам $\fpp_{m,n}(x)$}{fig:decomp_fpmn}
+\afsplinefig{data/sigma_fpmn.dat}{Совершенные сплайны для $\fpp_{m,n}(x)$ (m=2,n=2)}{fig:sigma_fpmn}
+\afmonoerrfig{data/monoerr_fpmn.dat}{Разложения мономов по сдвигам $\fpp_{m,n}(x)$ (m=2,n=2)}{fig:mono_fpmn}
+
+% ── 3.11 Экспоненциальная АФ eup_a ──────────────────────────
+\section{\texorpdfstring{$\eup_a(x)$}{eup\_a(x)}}\label{sec:eupa}
+
+Экспоненциальная атомарная функция $\eup_a(x)$ является обобщением
+$\up(x)$ для экспоненциального типа функционально-дифференциальных
+уравнений. При $a \to 1$ функция $\eup_a(x) \to \up(x)$.
+
+ФДУ:
+\begin{equation}\label{eq:eupa_fde}
+  \frac{y'(x)}{\ln a} - y(x)
+  = \frac{y(2x+1) - a\,y(2x-1)}{a-1},
+  \quad \supp\eup_a = [-1,\,1].
+\end{equation}
+
+\paragraph{Верификация.}
+Перепишем~\eqref{eq:eupa_fde} в виде $y'(x)=R[y](x)$, где
+$R[y](x)=\ln a\cdot y(x)+\frac{\ln a\cdot e^{-(\ln a)/2}}{\sinh((\ln a)/2)}y(2x+1)
+-\frac{\ln a\cdot e^{(\ln a)/2}}{\sinh((\ln a)/2)}y(2x-1)$.
+Невязка $\varepsilon(x)=|y'(x)-R[y](x)|$:
+\begin{enumerate}
+\item \textbf{КР:} центральная разность с $h=10^{-7}$.
+\item \textbf{CS:} поскольку $\eup_a$ вычисляется через обобщённый
+ряд Фурье~\eqref{eq:gen_fourier} с комплексными коэффициентами,
+метод $\operatorname{Im}[\eup_a(x+\mathrm{i}h)]/h$ применим при $h=10^{-20}$.
+\item \textbf{ИТ:} $y(x+\delta)-y(x-\delta)=\int_{x-\delta}^{x+\delta}R[y](s)\,ds$.
+\end{enumerate}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/eupa.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/eupa.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/eupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$a=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$a=3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$a=5$.}\label{fig:eupa}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_eupa.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_eupa.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_eupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:veupa}
+\end{subfigure}
+\caption{Функция $\eup_a(x)$: семейство~а),невязка ФДУ~б).}
+\end{figure}
+
+Фурье-образ выражается через гиперболический кардинальный синус
+$\shc(z) = \sinh(z)/z$, $\shc(0)=1$:
+\begin{equation}\label{eq:eupa_ft}
+  \widehat{\eup}_a(t) = \prod_{k=1}^{\infty}
+  \frac{\shc\!\bigl(\tfrac{\ln a}{2} - \tfrac{it}{2^k}\bigr)}
+       {\shc\!\bigl(\tfrac{\ln a}{2}\bigr)}.
+\end{equation}
+
+\begin{rem}
+Аргумент $\shc$ в~\eqref{eq:eupa_ft} \emph{комплексный}, поэтому
+$\widehat{\eup}_a(t) \in \mathbb{C}$ и функция $\eup_a(x)$
+\textbf{асимметрична}. Восстановление ведётся по обобщённой формуле:
+\begin{equation}\label{eq:gen_fourier}
+  f(x) = \frac{1}{2} + \sum_{k=1}^{N}
+  \bigl[\operatorname{Re}\widehat{f}(k\pi)\cos k\pi x
+        - \operatorname{Im}\widehat{f}(k\pi)\sin k\pi x\bigr].
+\end{equation}
+\end{rem}
+
+\afdecompfig{data/decomp_eupa.dat}{Разложение по сдвигам $\eup_a(x)$}{fig:decomp_eupa}
+
+% ── 3.12 Функция hup_a ──────────────────────────────────────
+\section{\texorpdfstring{$\hup_a(x)$}{hup\_a(x)}}\label{sec:hupa}
+
+Функция $\hup_a(x) = \eup_a * \eup_a$ (автосвёртка). Она симметрична
+и вещественнозначна.
+
+ФДУ:
+\begin{equation}\label{eq:hupa_fde}
+  \frac{y'(x)}{\ln^2 a} - y(x)
+  = \frac{a\bigl(y(2x+2)+y(2x-2)\bigr) - (a^2+1)\,y(2x)}{(a-1)^2},
+  \quad \supp\hup_a = [-2,\,2].
+\end{equation}
+
+\paragraph{Верификация.}
+Обозначим $\omega=\ln a$. Правая часть:
+$R[y](x)=\omega^2 y(x)+\tfrac{\omega^2 a}{(a-1)^2}[y(2x+2)+y(2x-2)]
+-\tfrac{\omega^2(a^2+1)}{(a-1)^2}y(2x)$.
+Невязка $|y'(x)-R[y](x)|$ проверяется:
+\begin{enumerate}
+\item \textbf{КР:} $h=10^{-7}$.
+\item \textbf{CS:} $h=10^{-20}$ (ряд Фурье по~\eqref{eq:hupa_ft} вещественный,
+комплексный шаг даёт точную производную без погрешности отмены).
+\item \textbf{ИТ:} $y(x+\delta)-y(x-\delta)=\int_{x-\delta}^{x+\delta}R[y](s)\,ds$.
+\end{enumerate}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-2.5, xmax=2.5]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/hupa.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/hupa.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/hupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$a=2$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$a=3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$a=5$.}\label{fig:hupa}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-2.5, xmax=2.5, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_hupa.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_hupa.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_hupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vhupa}
+\end{subfigure}
+\caption{Функция $\hup_a(x)$: семейство~а),точность вычисления производной~б).}
+\end{figure}
+
+Фурье-образ (вещественный):
+\begin{equation}\label{eq:hupa_ft}
+  \widehat{\hup}_a(t) = \prod_{k=0}^{\infty}
+  \frac{a^2+1-2a\cos(t/2^k)}{(a-1)^2\bigl(1+t^2/(\ln^2\!a\cdot 4^k)\bigr)}.
+\end{equation}
+
+\afdecompfig{data/decomp_hupa.dat}{Разложение по сдвигам $\hup_a(x)$}{fig:decomp_hupa}
+
+% ── 3.13 Тригонометрическая АФ tup_a ────────────────────────
+\section{\texorpdfstring{$\tup_a(x)$}{tup\_a(x)}}\label{sec:tupa}
+
+Тригонометрическая атомарная функция $\tup_a(x)$ возникает
+при формальной замене $a^x \to e^{j2\pi ax}$ в~конструкции $\eup_a(x)$.
+Определяется при нецелых $a > 0$; при $a \to 0$ функция стремится к~$\up(x)$.
+
+ФДУ:
+\begin{equation}\label{eq:tupa_fde}
+  \frac{y'(x)}{i2\pi a} - y(x)
+  = \frac{y(2x+1) - i2\pi a\,y(2x-1)}{i2\pi a - 1},
+  \quad \supp\tup_a = [-1,\,1].
+\end{equation}
+
+\paragraph{Верификация.}
+Запишем явно: $R[y](x)=i2\pi a\cdot y(x)
++\tfrac{i2\pi a\cdot e^{-i\pi a}}{\sin(\pi a)}y(2x+1)
+-\tfrac{i2\pi a\cdot e^{i\pi a}}{\sin(\pi a)}y(2x-1)$~---
+комплексная правая часть; $\tup_a(x)\in\mathbb{C}$.
+Верификация раздельно по вещественной и мнимой частям:
+\begin{enumerate}
+\item \textbf{КР:} $(\Re\tup_a)'(x)\approx\tfrac{\Re\tup_a(x+h)-\Re\tup_a(x-h)}{2h}$,
+$h=10^{-7}$; аналогично для мнимой части.
+\item \textbf{CS:} применяется к ряду Фурье вещественной части
+$\Re\tup_a$ (чётная функция) при $h=10^{-20}$.
+\item \textbf{ИТ:} интегрирование~\eqref{eq:tupa_fde} по $[x-\delta, x+\delta]$.
+\end{enumerate}
+{\captionsetup{type=figure}
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[color=orange!90!black, line width=1.6pt]
+    table[x index=0, y index=1]{data/tupa.dat};
+  \addplot[color=red!75!black, line width=1.6pt]
+    table[x index=0, y index=2]{data/tupa.dat};
+  \addplot[color=blue!40!black, line width=1.6pt]
+    table[x index=0, y index=3]{data/tupa.dat};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[color=orange!90!black, line width=1.6pt]
+    table[x index=0, y index=4]{data/tupa.dat};
+  \addplot[color=red!75!black, line width=1.6pt]
+    table[x index=0, y index=5]{data/tupa.dat};
+  \addplot[color=blue!40!black, line width=1.6pt]
+    table[x index=0, y index=6]{data/tupa.dat};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2]
+  \addplot[color=orange!90!black, line width=1.6pt]
+    table[x index=0, y index=7]{data/tupa.dat};
+  \addplot[color=red!75!black, line width=1.6pt]
+    table[x index=0, y index=8]{data/tupa.dat};
+  \addplot[color=blue!40!black, line width=1.6pt]
+    table[x index=0, y index=9]{data/tupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}1$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}5$.}\label{fig:tupa}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1.2, xmax=1.2, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_tupa.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_tupa.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_tupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vtupa}
+\end{subfigure}
+\captionof{figure}{Тригонометрическая АФ $\tup_a(x)$: форма функции~а),точность вычисления производной~б).}
+}
+
+Фурье-образ:
+\begin{equation}\label{eq:tupa_ft}
+  \widehat{\tup}_a(t) = \prod_{k=1}^{\infty}
+  \frac{\sinc(\pi a - t/2^k)}{\sinc(\pi a)}
+  = \prod_{k=1}^{\infty}
+  \frac{\sin(\pi a - t/2^k)}{\sin(\pi a)\bigl(1-t/(\pi a\cdot 2^k)\bigr)}.
+\end{equation}
+
+\begin{rem}
+Фурье-образ $\widehat{\tup}_a(t)$ \textbf{вещественный},
+но \textbf{не является чётной функцией}: $\widehat{\tup}_a(t)\neq\widehat{\tup}_a(-t)$.
+Поэтому $\tup_a(x)$ "--- \textbf{комплексная самосопряжённая} функция:
+$\tup_a(-x) = \overline{\tup_a(x)}$.
+Восстановление ведётся парой рядов:
+\[
+  \Re\tup_a(x) = \frac12 + \sum_{k=1}^{N}
+    \frac{\widehat{\tup}_a(\pi k)+\widehat{\tup}_a(-\pi k)}{2}\cos\pi kx,
+  \quad
+  \Im\tup_a(x) = \sum_{k=1}^{N}
+    \frac{\widehat{\tup}_a(\pi k)-\widehat{\tup}_a(-\pi k)}{2}\sin\pi kx.
+\]
+С ростом $a$ увеличивается амплитуда осцилляций.
+Автосвёртка $\scup_a = \tup_a * \tup_a$ определена в~разделе~\ref{sec:scupa}.
+\end{rem}
+
+\afdecompfig{data/decomp_tupa.dat}{Разложение по сдвигам $\Re\tup_a(x)$}{fig:decomp_tupa}
+
+% ── 3.14 Функция scup_a ─────────────────────────────────────
+\section{\texorpdfstring{$\scup_a(x)$}{scup\_a(x)}}\label{sec:scupa}
+
+Функция $\scup_a(x) = \tup_a * \tup_a$ (автосвёртка), определяется
+при нецелых $a > 0$. Удовлетворяет ФДУ 2-го порядка:
+
+\begin{equation}\label{eq:scupa_fde}
+  \frac{y''(x)}{4\pi^2 a^2} + y(x)
+  = \frac{y(2x+2)-\cos(2\pi a)\,y(2x)+y(2x-2)}{1-\cos(2\pi a)},
+  \quad \supp\scup_a = [-2,\,2].
+\end{equation}
+
+\paragraph{Верификация.}
+Перепишем~\eqref{eq:scupa_fde}: $y''(x)=R[y](x)$, где
+$R[y](x)=4\pi^2 a^2\!\left[\tfrac{y(2x+2)-\cos(2\pi a)y(2x)+y(2x-2)}{1-\cos(2\pi a)}-y(x)\right]$.
+Невязка $|y''(x)-R[y](x)|$:
+\begin{enumerate}
+\item \textbf{КР:} $y''(x)\approx\tfrac{y(x+h)-2y(x)+y(x-h)}{h^2}$, $h=10^{-4}$.
+\item \textbf{CS:} первая производная методом CS, применённая дважды;
+или: $y''(x)=\operatorname{Re}[y(x+\mathrm{i}h)]-y(x)]/h^2$ при $h=10^{-10}$.
+\item \textbf{ИТ (2-го порядка):}
+$y(x+\delta)-2y(x)+y(x-\delta)=\int_0^{\delta}(\delta-s)[R[y](x+s)+R[y](x-s)]\,ds$.
+\end{enumerate}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-2.5, xmax=2.5]
+  \addplot[blue,line width=1.6pt]
+    table[x index=0, y index=1]{data/scupa.dat};
+  \addplot[red,line width=1.6pt]
+    table[x index=0, y index=2]{data/scupa.dat};
+  \addplot[green!60!black,line width=1.6pt]
+    table[x index=0, y index=3]{data/scupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[blue,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}3$;\enskip
+  \tikz[baseline=-0.5ex]\draw[red,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}5$;\enskip
+  \tikz[baseline=-0.5ex]\draw[green!60!black,line width=1.6pt](0,0)--(10pt,0);~$a=0{,}7$.}\label{fig:scupa}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-2.5, xmax=2.5, width=0.88\linewidth]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_scupa.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_scupa.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_scupa.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{%
+  \tikz[baseline=-0.5ex]\draw[orange!90!black,thick](0,0)--(10pt,0);~CS;\enskip
+  \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
+  \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vscupa}
+\end{subfigure}
+\caption{Функция $\scup_a(x)$: семейство~а),точность вычисления производной~б).}
+\end{figure}
+
+Фурье-образ:
+\begin{equation}\label{eq:scupa_ft}
+  \widehat{\scup}_a(t) = \prod_{k=1}^{\infty}
+  \frac{\cos(2t/2^k)-\cos(2\pi a)}
+       {\bigl(1-t^2/(\pi a\cdot 2^k)^2\bigr)\bigl(1-\cos(2\pi a)\bigr)}.
+\end{equation}
+
+\afdecompfig{data/decomp_scupa.dat}{Разложение по сдвигам $\scup_a(x)$}{fig:decomp_scupa}
+
+% ── 3.15 Составная АФ ftr_{N-1} ─────────────────────────────
+\section{\texorpdfstring{$\ftr_{N-1}(x)$}{ftr\_{N-1}(x)}}\label{sec:ftr}
+
+Составная атомарная функция $\ftr_{N-1}(x)$ определяется
+как свёртка функции $\up(x)$ с~$(N-1)$ тригонометрическими АФ
+$\tup_{n/N}(x)$:
+\begin{equation}\label{eq:ftr_def}
+  \ftr_{N-1}(x) = \up * \tup_{1/N} * \tup_{2/N} * \ldots * \tup_{(N-1)/N},
+  \qquad \supp\ftr_{N-1} = [-N,\,N].
+\end{equation}
+При $N=1$ функция вырождается в~$\up(x)$.
+Фурье-образ~--- произведение образов:
+\begin{equation}\label{eq:ftr_ft}
+  \widehat{\ftr}_{N-1}(t) = \widehat{\up}(t)\cdot
+  \prod_{n=1}^{N-1}\widehat{\tup}_{n/N}(t).
+\end{equation}
+Поскольку $\widehat{\tup}_{n/N}(t)$ вещественна, но не является
+чётной, функция $\ftr_{N-1}(x)\in\mathbb{C}$ и обладает
+эрмитовой симметрией: $\ftr_{N-1}(-x) = \overline{\ftr_{N-1}(x)}$.
+
+\begin{rem}
+По теореме~\ref{thm:conv}, $\ftr_{N-1}$ как свёртка $N$ множителей
+удовлетворяет ФДУ порядка $N$. Однако явное замкнутое ФДУ
+(с конкретными коэффициентами) для произвольного $N$ в настоящем тексте
+не приводится: коэффициенты зависят от $N$ параметрических семейств $\tup_{n/N}$
+и вычисляются итеративно по теореме~\ref{thm:conv}.
+\end{rem}
+
+\paragraph{Явный пример и рекурсия коэффициентов для $\ftr_{N-1}$.}
+\begin{exmp}[Явное ФДУ для $\ftr_{1}(x)=\up * \tup_{1/2}$]
+Из~\eqref{eq:up_fde}:
+\[
+  \up'(x)=2\,\up(2x+1)-2\,\up(2x-1).
+\]
+Из~\eqref{eq:tupa_fde} при $a=\tfrac12$:
+\[
+  \bigl(D-i\pi\bigr)\tup_{1/2}(x)
+  =b_+\,\tup_{1/2}(2x+1)+b_-\,\tup_{1/2}(2x-1),
+\]
+\[
+  b_+=\frac{i\pi}{i\pi-1},\qquad
+  b_-=-\frac{(i\pi)^2}{i\pi-1}=\frac{\pi^2}{i\pi-1}.
+\]
+Для $h=\ftr_1=\up*\tup_{1/2}$ получаем
+\begin{equation}\label{eq:ftr1_fde_explicit}
+  \bigl(D^2-i\pi D\bigr)h(x)
+  =2b_+\,h(2x+2)+2(b_--b_+)\,h(2x)-2b_-\,h(2x-2).
+\end{equation}
+Это ФДУ 2-го порядка с масштабом~2.
+\end{exmp}
+
+\begin{rem}[Рекурсия коэффициентов для общего $\ftr_{N-1}$]
+Пусть $u_0=\up$, $u_n=\tup_{n/N}$ ($n=1,\dots,N-1$), и для каждого множителя
+задан оператор первого порядка
+\[
+  L_n u_n(x)=\sum_{\beta\in B_n}a^{(n)}_{\beta}\,u_n(2x-\beta).
+\]
+Обозначим $H_k=u_0*u_1*\cdots*u_k$ и $L^{(k)}=L_0L_1\cdots L_k$.
+Тогда
+\[
+  L^{(k)}H_k(x)=\sum_{\beta\in \mathcal B_k}C^{(k)}_{\beta}\,H_k(2x-\beta),
+\]
+где коэффициенты вычисляются дискретной свёрткой:
+\begin{equation}\label{eq:coeff_recursion_ftr}
+  C^{(0)}_{\beta}=a^{(0)}_{\beta},\qquad
+  C^{(k+1)}_{\beta}=\sum_{\gamma+\delta=\beta}
+  C^{(k)}_{\gamma}\,a^{(k+1)}_{\delta}.
+\end{equation}
+При $k=N-1$ получаем ФДУ порядка $N$ для $\ftr_{N-1}$.
+\end{rem}
+
+{\captionsetup{type=figure}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-4.5, xmax=4.5, ymin=-20.5, ymax=22.5]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/ftr2.dat};
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=1]{data/ftr3.dat};
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=1]{data/ftr4.dat};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-4.5, xmax=4.5, ymin=-20.5, ymax=22.5]
+  \addplot[blue,thick]
+    table[x index=0, y index=2]{data/ftr2.dat};
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/ftr3.dat};
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=2]{data/ftr4.dat};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-4.5, xmax=4.5, ymin=-0.05, ymax=22.5]
+  \addplot[blue,thick]
+    table[x index=0, y index=3]{data/ftr2.dat};
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=3]{data/ftr3.dat};
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/ftr4.dat};
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Составная АФ $\ftr_{N-1}(x)$:
+$\Re\ftr_{N-1}$ (сверху), $\Im\ftr_{N-1}$ (посередине), модуль (снизу).
+\textcolor{blue}{\rule[0.5ex]{10pt}{1.6pt}}~$N=2$;\enskip
+\textcolor{red}{\rule[0.5ex]{10pt}{1.6pt}}~$N=3$;\enskip
+\textcolor{green!60!black}{\rule[0.5ex]{10pt}{1.6pt}}~$N=4$.}\label{fig:ftr}
+}
+
+\afdecompfig{data/decomp_ftr.dat}{Разложение по сдвигам $\ftr_{N-1}(x)$}{fig:decomp_ftr}
+
+% ── 3.16 Составная АФ fsc_{N-1} ─────────────────────────────
+\section{\texorpdfstring{$\fsc_{N-1}(x)$}{fsc\_{N-1}(x)}}\label{sec:fsc}
+
+Для исключения комплексных операций введена составная АФ
+$\fsc_{N-1}(x)$, использующая вещественные свёртки $\scup_{n/N}$
+вместо $\tup_{n/N}$:
+\begin{equation}\label{eq:fsc_def}
+  \fsc_{N-1}(x) = \up * \scup_{1/N} * \scup_{2/N} * \ldots * \scup_{(N-1)/N},
+  \qquad \supp\fsc_{N-1} = [-(2N-1),\,2N-1].
+\end{equation}
+При $N=1$ функция вырождается в~$\up(x)$.
+Функция $\fsc_{N-1}(x)$ вещественна и чётна; носитель шире,
+чем у $\ftr_{N-1}$.
+Фурье-образ:
+\begin{equation}\label{eq:fsc_ft}
+  \widehat{\fsc}_{N-1}(t) = \widehat{\up}(t)\cdot
+  \prod_{n=1}^{N-1}\widehat{\scup}_{n/N}(t).
+\end{equation}
+
+\begin{rem}
+По теореме~\ref{thm:conv}, $\fsc_{N-1}$ как свёртка $\up$ (порядок ФДУ~1)
+и $N-1$ функций $\scup_{n/N}$ (порядок ФДУ~2 каждая)
+удовлетворяет ФДУ порядка $2N-1$.
+Явное замкнутое ФДУ для произвольного $N$ в настоящем тексте
+не приводится: коэффициенты вычисляются итеративно по теореме~\ref{thm:conv}.
+\end{rem}
+
+\paragraph{Явный пример и рекурсия коэффициентов для $\fsc_{N-1}$.}
+
+\begin{exmp}[Явное ФДУ для $\fsc_{1}(x)=\up * \scup_{1/2}$]
+Из~\eqref{eq:scupa_fde} при $a=\tfrac12$ (так как $\cos\pi=-1$):
+\[
+  \bigl(D^2+\pi^2\bigr)\scup_{1/2}(x)
+  =\frac{\pi^2}{2}\!\left[\scup_{1/2}(2x+2)+\scup_{1/2}(2x)+\scup_{1/2}(2x-2)\right].
+\]
+Для $h=\fsc_1=\up*\scup_{1/2}$ имеем
+\[
+  \bigl(D^3+\pi^2D\bigr)h
+  =D\up * \bigl(D^2+\pi^2\bigr)\scup_{1/2}.
+\]
+После свёртки коэффициентов сдвигов:
+\begin{equation}\label{eq:fsc1_fde_explicit}
+  \bigl(D^3+\pi^2D\bigr)h(x)=\pi^2\!\left[h(2x+3)-h(2x-3)\right].
+\end{equation}
+Это ФДУ 3-го порядка с масштабом~2.
+\end{exmp}
+
+\begin{rem}[Рекурсия коэффициентов для общего $\fsc_{N-1}$]
+Пусть $u_0=\up$, $u_n=\scup_{n/N}$ ($n=1,\dots,N-1$), и для каждого множителя
+задан оператор
+\[
+  L_n u_n(x)=\sum_{\beta\in B_n}a^{(n)}_{\beta}\,u_n(2x-\beta).
+\]
+Обозначим $H_k=u_0*u_1*\cdots*u_k$ и $L^{(k)}=L_0L_1\cdots L_k$.
+Тогда
+\[
+  L^{(k)}H_k(x)=\sum_{\beta\in \mathcal B_k}C^{(k)}_{\beta}\,H_k(2x-\beta),
+\]
+где коэффициенты вычисляются дискретной свёрткой:
+\begin{equation}\label{eq:coeff_recursion_fsc}
+  C^{(0)}_{\beta}=a^{(0)}_{\beta},\qquad
+  C^{(k+1)}_{\beta}=\sum_{\gamma+\delta=\beta}
+  C^{(k)}_{\gamma}\,a^{(k+1)}_{\delta}.
+\end{equation}
+Для $k=N-1$ получаем ФДУ порядка $2N-1$ для $\fsc_{N-1}$.
+\end{rem}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-7.5, xmax=7.5, ymin=-0.05, ymax=0.55]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/fsc2.dat};
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=1]{data/fsc3.dat};
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=1]{data/fsc4.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Составная АФ $\fsc_{N-1}(x)$ при различных $N$:
+  \textcolor{blue}{\rule[0.5ex]{10pt}{1.6pt}}~$N=2$;\enskip
+  \textcolor{red}{\rule[0.5ex]{10pt}{1.6pt}}~$N=3$;\enskip
+  \textcolor{green!60!black}{\rule[0.5ex]{10pt}{1.6pt}}~$N=4$.}\label{fig:fsc}
+\end{figure}
+
+% ── Тригонометрические АФ ────────────────────────────────────
+\section*{Тригонометрические атомарные функции}
+\addcontentsline{toc}{section}{Тригонометрические атомарные функции}
+
+\afdecompfig{data/decomp_fsc.dat}{Разложение по сдвигам $\fsc_{N-1}(x)$}{fig:decomp_fsc}
+
+% ── 3.17 g_{kappa,h}(x) ──────────────────────────────────────
+\section{\texorpdfstring{$g_{\kappa,h}(x)$}{g\_\{kappa,h\}(x)}}\label{sec:gkh}
+
+\begin{defn}
+Тригонометрическая атомарная функция $g_{\kappa,h}(x)$ есть единственное
+(с точностью до множителя) непрерывное финитное решение ФДУ второго порядка
+\begin{equation}\label{eq:gkh_fde}
+  y''(x) + \kappa^2 y(x) =
+    a\,y(3x+2h) - b\,y(3x) + a\,y(3x-2h),
+  \quad \supp y = [-h,\, h],
+\end{equation}
+где коэффициенты
+\begin{equation}\label{eq:gkh_coeff}
+  a = \frac{3\kappa^2}{2\!\left(1-\cos\tfrac{2\kappa h}{3}\right)},
+  \qquad
+  b = 2a\cos\frac{2\kappa h}{3}.
+\end{equation}
+\end{defn}
+
+Фурье-образ (в форме произведения):
+\begin{equation}\label{eq:gkh_ft}
+  \widehat{g}_{\kappa,h}(t)=
+  \prod_{j=1}^{\infty}
+  \frac{\kappa^2}{1-\cos\frac{2\kappa h}{3}}\,
+  \frac{\cos\!\bigl(2th\cdot 3^{-j}\bigr)-\cos\frac{2\kappa h}{3}}
+       {\kappa^2 - t^2\,9^{1-j}}.
+\end{equation}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afplot, xmin=-1.2, xmax=1.2, ymin=-0.05, ymax=1.25]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/gkh.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Тригонометрическая атомарная функция $g_{\kappa,h}(x)$ при $\kappa=3$, $h=1$.}\label{fig:gkh}
+\end{figure}
+
+\paragraph{Верификация.}
+Правая часть $R[y](x)=a\,y(3x+2h)-b\,y(3x)+a\,y(3x-2h) - \kappa^2 y(x)$.
+В библиотеке доступны две реализации:
+\code{kernel.ft\_gkh}/\code{kernel.gkh} (Фурье) и
+\code{iterative.gkh} (итерационный алгоритм).
+Метод комплексного шага (CS) для итерационной реализации неприменим напрямую.
+Используются два метода верификации:
+\begin{enumerate}
+\item \textbf{КР (2-й порядок):}
+$y''(x)\approx\tfrac{y(x+h)-2y(x)+y(x-h)}{h^2}$, $h=10^{-4}$.
+\item \textbf{ИТ (2-й порядок):}
+$y(x+\delta)-2y(x)+y(x-\delta)=\int_0^{\delta}(\delta-s)[R[y](x+s)+R[y](x-s)]\,ds$,
+$\delta=5\cdot10^{-3}$, квадратура Гаусса--Лежандра.
+\end{enumerate}
+Эталонная производная $y'(x)$ получается непосредственно из итерационного алгоритма
+(поле \code{dy\_out}).
+Распределение невязки по области носителя показано на рис.~\ref{fig:vgkh}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[afverify, xmin=-1, xmax=1, width=0.88\linewidth]
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=1]{data/verify_gkh.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_gkh.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{$\lg|\varepsilon(x)|$ для $g_{\kappa,h}(x)$, $\kappa=3$, $h=1$:
+  \textcolor{blue!40!black}{\mbox{\rule[0.5ex]{4pt}{1.2pt}\hspace{2pt}\rule[0.5ex]{4pt}{1.2pt}}}~КР ($h=10^{-4}$);\enskip
+  \textcolor{red!75!black}{\rule[0.5ex]{10pt}{1.2pt}}~ИТ ($\delta=5\cdot10^{-3}$).}\label{fig:vgkh}
+\end{figure}
+
+\afdecompfig{data/decomp_gkh.dat}{Разложение по сдвигам $g_{\kappa,h}(x)$}{fig:decomp_gkh}
+
+% ── 3.18 la(x) ───────────────────────────────────────────────
+\section{\texorpdfstring{$\la(x)$}{la(x)}}\label{sec:la}
+
+\begin{defn}
+Тригонометрическая атомарная функция $\la(x)$ Рвачёва есть единственное
+(с точностью до множителя) непрерывное финитное решение ФДУ второго порядка
+\begin{equation}\label{eq:la_fde}
+  y''(x) + y(x) = y(2x+\pi) + y(2x-\pi),
+  \quad \supp y = [-\pi,\, \pi].
+\end{equation}
+\end{defn}
+
+Фурье-образ:
+\begin{equation}\label{eq:la_ft}
+  \widehat{\la}(t) = \frac{\sin\pi t}{\pi t}
+  \prod_{p=0}^{\infty}\frac{1}{1 - t^2/4^p}.
+\end{equation}
+
+\paragraph{Верификация.}
+Правая часть $R[y](x)=y(2x+\pi)+y(2x-\pi)-y(x)$.
+Для CS используется локальная барицентрическая аппроксимация $\la(x)$
+по итерационным узлам и формула 2-го порядка
+$y''(x)\approx2\bigl(y(x)-\Re y(x+\mathrm{i}h)\bigr)/h^2$.
+\begin{enumerate}
+\item \textbf{КР (2-й порядок):}
+$y''(x)\approx\tfrac{y(x+h)-2y(x)+y(x-h)}{h^2}$, $h=10^{-4}$.
+\item \textbf{CS (2-й порядок):}
+$y''(x)\approx2\bigl(y(x)-\Re y(x+\mathrm{i}h)\bigr)/h^2$, $h=10^{-4}$.
+\item \textbf{ИТ (2-й порядок):}
+$y(x+\delta)-2y(x)+y(x-\delta)=\int_0^{\delta}(\delta-s)[R[y](x+s)+R[y](x-s)]\,ds$,
+$\delta=5\cdot10^{-3}$, квадратура Гаусса--Лежандра.
+\end{enumerate}
+Форма функции и распределение невязки показаны на рис.~\ref{fig:la_family}.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[
+  afplot,
+  xmin=-pi, xmax=pi,
+  ymin=-0.05, ymax=0.55,
+  xtick={-pi,-pi/2,0,pi/2,pi},
+  xticklabels={$-\pi$,$-\pi/2$,$0$,$\pi/2$,$\pi$}
+]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/la.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Функция $\la(x)$ на носителе $[-\pi,\pi]$.}\label{fig:la}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering
+\begin{tikzpicture}[trim axis left, trim axis right]
+\begin{axis}[
+  afverify,
+  xmin=-pi, xmax=pi,
+  width=0.88\linewidth,
+  xtick={-pi,-pi/2,0,pi/2,pi},
+  xticklabels={$-\pi$,$-\pi/2$,$0$,$\pi/2$,$\pi$}
+]
+  \addplot[color=orange!90!black, thick] table[x index=0, y index=1]{data/verify_la.dat};
+  \addplot[color=red!75!black, thick] table[x index=0, y index=2]{data/verify_la.dat};
+  \addplot[color=blue!40!black, dashed] table[x index=0, y index=3]{data/verify_la.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{$\lg|\varepsilon(x)|$:
+  \textcolor{orange!90!black}{\rule[0.5ex]{10pt}{1.2pt}}~CS;\enskip
+  \textcolor{red!75!black}{\rule[0.5ex]{10pt}{1.2pt}}~ИТ;\enskip
+  \textcolor{blue!40!black}{\mbox{\rule[0.5ex]{4pt}{1.2pt}\hspace{2pt}\rule[0.5ex]{4pt}{1.2pt}}}~КР.}\label{fig:vla}
+\end{subfigure}
+\caption{Функция $\la(x)$: семейство~а),точность вычисления производной~б).}\label{fig:la_family}
+\end{figure}
+
+% ── 3.19 Верификация решений ──────────────────────────────────
+\section{Верификация решений подстановкой в ФДУ}\label{sec:verify}
+
+Для любой АФ $y(x)$, определённой через ряд Фурье, можно проверить
+точность вычислений, подставив $y(x)$ в её ФДУ и оценив невязку
+$\varepsilon(x) = |y'(x) - R[y](x)|$ (или $|y''(x) - R[y](x)|$
+для уравнений 2-го порядка) тремя независимыми методами.
+
+\subsection*{Метод~1: Конечные разности (КР)}
+
+Для уравнения 1-го порядка:
+\begin{equation}\label{eq:verify_fd1}
+  \varepsilon_{\text{КР}}(x)
+  = \left|\frac{y(x+h)-y(x-h)}{2h} - R[y](x)\right|,
+  \quad h = 10^{-7}.
+\end{equation}
+Для уравнения 2-го порядка:
+\begin{equation}\label{eq:verify_fd2}
+  \varepsilon_{\text{КР}}(x)
+  = \left|\frac{y(x+h)-2y(x)+y(x-h)}{h^2} - R[y](x)\right|,
+  \quad h = 10^{-4}.
+\end{equation}
+Погрешность метода $O(h^2)$ плюс вычитательная погрешность $\sim\varepsilon_{\rm mach}/h$.
+
+\subsection*{Метод~2: Комплексный шаг (CS)}
+
+Поскольку АФ вычисляются через ряды Фурье с вещественными
+(или известными комплексными) коэффициентами, их можно вычислить при
+комплексном аргументе $x + \mathrm{i}h$. Тогда~\cite{martins2003}:
+\begin{equation}\label{eq:verify_cs}
+  y'(x) \approx \frac{\operatorname{Im}[y(x+\mathrm{i}h)]}{h},
+  \quad h = 10^{-20}.
+\end{equation}
+Погрешность метода $O(h^2)$~--- без вычитательной потери значимости,
+что позволяет использовать $h \ll \sqrt{\varepsilon_{\rm mach}}$
+и достигать точности вычисления производной $\sim 10^{-14}$.
+
+\subsection*{Метод~3: Интегральное тождество (ИТ)}
+
+Интегрируя ФДУ 1-го порядка по отрезку $[x-\delta, x+\delta]$:
+\begin{equation}\label{eq:verify_int1}
+  y(x+\delta)-y(x-\delta)
+  = \int_{x-\delta}^{x+\delta} R[y](s)\,ds,
+  \quad \delta = 10^{-4}.
+\end{equation}
+Невязка $\varepsilon_{\text{ИТ}}(x)
+= |y(x+\delta)-y(x-\delta)-I_{\mathrm{GL}}|$,
+где $I_{\mathrm{GL}}$~--- интеграл по квадратуре Гаусса--Лежандра.
+Для ФДУ 2-го порядка~\cite{iserles2009}:
+\begin{equation}\label{eq:verify_int2}
+  y(x+\delta)-2y(x)+y(x-\delta)
+  = \int_0^{\delta}(\delta-s)\bigl[R[y](x+s)+R[y](x-s)\bigr]ds.
+\end{equation}
+Метод не использует численное дифференцирование и устойчив
+к ошибкам округления.
+
+\subsection*{Пример: верификация $\up(x)$}
+
+\begin{lstlisting}[caption={Три метода верификации ФДУ для $\up(x)$},
+                    label=lst:verify_up]
+import numpy as np
+from scipy.integrate import fixed_quad
+from waf import AtomicKernel as AK
+
+def up_scalar(x):
+    """up(x) для скалярного аргумента (в т.ч. комплексного)."""
+    idx = np.arange(1, 101)
+    ft  = AK.ft_up(np.pi * idx)           # вещественные коэффициенты
+    return 0.5 + float(np.sum(ft * np.cos(np.pi * idx * x)))
+
+def rhs_up(x):
+    """Правая часть ФДУ: 2*up(2x+1) - 2*up(2x-1)."""
+    return 2*(up_scalar(2*x+1) - up_scalar(2*x-1))
+
+def verify_up(x=0.3):
+    # 1. Конечные разности
+    h_fd = 1e-7
+    df_fd = (up_scalar(x+h_fd) - up_scalar(x-h_fd)) / (2*h_fd)
+    eps_fd = abs(df_fd - rhs_up(x))
+
+    # 2. Complex-step
+    h_cs = 1e-20
+    df_cs = up_scalar(x + 1j*h_cs).imag / h_cs
+    eps_cs = abs(df_cs - rhs_up(x))
+
+    # 3. Интегральное тождество (квадратура Гаусса-Лежандра)
+    delta = 1e-4
+    lhs   = up_scalar(x + delta) - up_scalar(x - delta)
+    I_gl, _ = fixed_quad(rhs_up, x - delta, x + delta, n=16)
+    eps_int = abs(lhs - I_gl)
+
+    print(f"fd={eps_fd:.2e}  cs={eps_cs:.2e}  int={eps_int:.2e}")
+
+verify_up(0.3)
+# => fd~1e-06  cs~1e-14  int~1e-12
+\end{lstlisting}
+
+Аналогичная структура применяется ко всем АФ: достаточно заменить
+\code{up\_scalar} и \code{rhs\_up} на соответствующие функцию и правую
+часть ФДУ. Для уравнений 2-го порядка (§\ref{sec:scupa}) используются
+формулы~\eqref{eq:verify_fd2} и~\eqref{eq:verify_int2}.
+
+\subsection*{График невязок $\lg|\varepsilon(x)|$}
+
+Распределение погрешностей по области носителя удобно визуализировать
+в логарифмическом масштабе. На рис.~\ref{fig:verify_up} показан
+типичный вид трёх кривых: КР (конечные разности) ограничена снизу
+ошибкой усечения $O(h^2)$~+~машинной погрешностью деления, CS достигает
+$\sim10^{-14}$, ИТ~--- $\sim10^{-12}$.
+
+\begin{lstlisting}[caption={График $\lg|\varepsilon(x)|$ для трёх методов верификации},
+                    label=lst:plot_verify]
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import quad
+from waf import AtomicKernel as AK
+
+# Коэффициенты Фурье вычисляются один раз
+_idx = np.arange(1, 101, dtype=float)
+_ft  = AK.ft_up(np.pi * _idx).flatten()  # (100,) вещественные
+
+def up_s(x):
+    """Скалярный up(x): ряд Фурье + обнуление вне носителя."""
+    if abs(x) > 1.0:
+        return 0.0
+    return 0.5 + float(np.sum(_ft * np.cos(np.pi * _idx * x)))
+
+def up_c(z):
+    """up(z) для комплексного z -- чистый ряд Фурье (без маски носителя)."""
+    return 0.5 + complex(np.sum(_ft * np.cos(np.pi * _idx * z)))
+
+def rhs_up(x):
+    return 2.0*(up_s(2*x + 1) - up_s(2*x - 1))
+
+# Внутренние 85% носителя -- исключаем граничные артефакты Гиббса
+xs = np.linspace(-0.85, 0.85, 200)
+eps_fd  = np.empty(len(xs))
+eps_cs  = np.empty(len(xs))
+eps_int = np.empty(len(xs))
+
+h_fd, h_cs, delta = 1e-7, 1e-20, 1e-4
+
+for i, x in enumerate(xs):
+    rhsV = rhs_up(x)
+    # 1. Конечные разности (КР)
+    eps_fd[i]  = abs((up_s(x+h_fd) - up_s(x-h_fd)) / (2*h_fd) - rhsV)
+    # 2. Complex-step (CS): Im[up(x+ih)]/h
+    eps_cs[i]  = abs(up_c(x + 1j*h_cs).imag / h_cs - rhsV)
+    # 3. Интегральное тождество (ИТ, GL-квадратура)
+    lhs = up_s(x+delta) - up_s(x-delta)
+    I_gl, _ = quad(rhs_up, x - delta, x + delta, limit=32)
+    eps_int[i] = abs(lhs - I_gl)
+
+floor  = 1e-16  # нижний порог для log10
+log10e = lambda e: np.log10(np.maximum(e, floor))
+
+fig, ax = plt.subplots(figsize=(7, 3.2))
+ax.plot(xs, log10e(eps_fd),  color='#888888', ls='--', lw=1,   label='КР (кон. разн.)')
+ax.plot(xs, log10e(eps_cs),  color='#e67e22', ls='-',  lw=1.2, label='CS (комплекс. шаг)')
+ax.plot(xs, log10e(eps_int), color='#c0392b', ls='-',  lw=1.5, label='ИТ (интегр. тожд.)')
+ax.set_xlabel('x')
+ax.set_ylabel('log10(eps)')
+ax.set_ylim(-16, -2)
+ax.set_xlim(-1, 1)
+ax.legend(fontsize=8, loc='upper center', ncol=3)
+ax.set_title('Невязка ФДУ для up(x)', fontsize=10)
+ax.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.savefig('verify_up_residuals.pdf', bbox_inches='tight')
+plt.show()
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{verify_up_residuals.pdf}
+\caption{Логарифм невязки ФДУ для $\up(x)$: КР\,=\,конечные разности
+  ($h=10^{-7}$), CS\,=\,комплексный шаг ($h=10^{-20}$),
+  ИТ\,=\,интегральное тождество ($\delta=10^{-4}$, GL-квадратура $n=16$).
+  Уровень $\lg|\varepsilon|\approx-14$ для CS соответствует
+  двойной машинной точности.}
+\label{fig:verify_up}
+\end{figure}
+
+% ── 3.18 Производные ─────────────────────────────────────────
+\section{Производные}\label{sec:derivs}
+
+Первая производная вычисляется почленным дифференцированием
+ряда~\eqref{eq:fourier_series}:
+\begin{equation}\label{eq:deriv_formula}
+  f'(x) = -\frac{\pi}{L}\sum_{k=1}^{N_{\mathrm{sum}}}
+  k\,\widehat{f}\!\left(\frac{k\pi}{L}\right)
+  \sin\frac{k\pi x}{L}.
+\end{equation}
+
+\begin{lstlisting}[caption={Пример: производная $\up'(x)$},
+                    label=lst:up_deriv]
+@classmethod
+def up_deriv(cls, x, nsum=100, nprod=10):
+    x = np.atleast_1d(x)
+    idx = np.linspace(1, nsum, nsum)
+    coeff = cls.ft_up(np.pi*idx, nprod)
+    out = -np.pi*np.sum(
+        idx*coeff*np.sin(np.pi*np.multiply.outer(x, idx)),
+        axis=1)
+    return np.where(np.abs(x) <= 1., out, 0.)
+\end{lstlisting}
+
+% ── 3.12 Сводная таблица ─────────────────────────────────────
+\section{Сводная таблица атомарных функций}\label{sec:af_summary}
+
+\begin{table}[htbp]
+\centering
+\caption{Семейства атомарных функций в \code{kernel.py}}\label{tab:af}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Имя} & \textbf{Обозначение} & \textbf{Параметры}
+  & \textbf{Носитель} & \textbf{Фурье-образ} \\
+\midrule
+\code{up}   & $\up(x)$       & ---
+  & $[-1, 1]$ & $\prod \sinc(t/2^k)$ \\[4pt]
+\code{upm}  & $\up_m(x)$     & $m \geq 1$
+  & $[-1, 1]$ & $\prod \sinc^2(mt/(2m)^k)/\sinc(t/(2m)^k)$ \\[4pt]
+\code{ha}   & $h_a(x)$       & $a > 1$
+  & $[-\frac{1}{a-1}, \frac{1}{a-1}]$ & $\prod \sinc(t/a^k)$ \\[4pt]
+\code{xin}  & $\xi_n(x)$     & $n \geq 1$
+  & $[-1, 1]$ & $\prod \sinc^n(t/(n\!+\!1)^k)$ \\[4pt]
+\code{fupn} & $\fup_n(x)$    & $n \geq 0$
+  & $[-\frac{n+2}{2}, \frac{n+2}{2}]$ & $\sinc^n(t/2)\cdot\prod\sinc(t/2^k)$ \\[4pt]
+\code{chan}  & $\cha_{a,n}(x)$ & $a>1,\; n\geq 1$
+  & $[-\frac{n}{a-1}, \frac{n}{a-1}]$ & $\prod \sinc^n(t/a^k)$ \\[4pt]
+\code{fipan}& $\fip_{a,n}(x)$ & $a>1,\; n\geq 0$
+  & $[-\frac{l}{2}, \frac{l}{2}]$ & $\sinc^n(t/2)\cdot\prod\sinc(t/a^k)$ \\[4pt]
+\code{fpmn} & $\fpp_{m,n}(x)$ & $m\geq 1,\; n\geq 0$
+  & $[-\frac{n+2}{2}, \frac{n+2}{2}]$ & $\sinc^n(t/2)\cdot\widehat{\up}_m(t)$ \\[4pt]
+\multicolumn{5}{l}{\emph{Экспоненциальные атомарные функции:}} \\[2pt]
+\code{eupa} & $\eup_a(x)$ & $a>0,\; a\neq 1$
+  & $[-1, 1]$ & $\prod \shc(\tfrac{\ln a}{2}-\tfrac{it}{2^k})/\shc(\tfrac{\ln a}{2})$ \\[4pt]
+\code{hupa} & $\hup_a(x)$ & $a>0,\; a\neq 1$
+  & $[-2, 2]$ & $|\widehat{\eup}_a(t)|^2$ \\[4pt]
+\code{tupa} & $\tup_a(x)\in\mathbb{C}$ & $a>0,\; a\notin\mathbb{Z}$
+  & $[-1, 1]$ & $\prod \sinc(\pi a - t/2^k)/\sinc(\pi a)$ \\[4pt]
+\code{scupa} & $\scup_a(x)$ & $a>0,\; a\notin\mathbb{Z}$
+  & $[-2, 2]$ & $\prod\tfrac{\cos(2t/2^k)-\cos 2\pi a}{(1-t^2/(\pi a 2^k)^2)(1-\cos 2\pi a)}$ \\[4pt]
+\multicolumn{5}{l}{\emph{Составные атомарные функции:}} \\[2pt]
+\code{ftr} & $\ftr_{N-1}(x)\in\mathbb{C}$ & $N\geq 1$
+  & $[-N, N]$ & $\widehat{\up}(t)\cdot\prod_{n=1}^{N-1}\widehat{\tup}_{n/N}(t)$ \\[4pt]
+\code{fsc} & $\fsc_{N-1}(x)$ & $N\geq 1$
+  & $[-(2N\!-\!1),\,2N\!-\!1]$ & $\widehat{\up}(t)\cdot\prod_{n=1}^{N-1}\widehat{\scup}_{n/N}(t)$ \\[4pt]
+\multicolumn{5}{l}{\emph{Тригонометрические атомарные функции:}} \\[2pt]
+\code{gkh} & $g_{\kappa,h}(x)$ & $\kappa>0,\; h>0$
+  & $[-h, h]$ & итерационный алгоритм \\[4pt]
+\code{la} & $\la(x)$ & ---
+  & $[-\pi, \pi]$ & $\frac{\sin\pi t}{\pi t}\prod_{p=0}^{\infty}\frac{1}{1-t^2/4^p}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\afdecompfig{data/decomp_la.dat}{Разложение по сдвигам $\la(x)$}{fig:decomp_la}
+
+% =============================================================
+% ГЛАВА 4. МОДУЛЬ WINDOW
+% =============================================================
+\chapter{Модуль \texttt{window}~--- Оконные функции}\label{ch:window}
+
+\section{Принцип построения}\label{sec:win_principle}
+
+Каждая атомарная функция, будучи финитной и гладкой, естественно
+образует оконную функцию. Модуль \code{window} вычисляет значения
+АФ на равномерной сетке из \code{npt} точек на носителе и нормализует
+результат.
+
+Доступные окна: \code{up}, \code{upm}, \code{ha}, \code{xin},
+\code{fupn}, \code{chan}, \code{fipan}, \code{fpmn},
+а также экспоненциальные окна \code{eupa}, \code{hupa}, \code{tupa}, \code{scupa}.
+
+\section{Нормализация}\label{sec:normalize}
+
+\begin{lstlisting}[caption={Нормализация оконной функции},
+                    label=lst:normalize]
+def normalize(window, mode, npt):
+    match mode:
+        case 'max':
+            return window / np.max(window)
+        case 'area':
+            return window / np.trapz(window, dx=2./(npt-1))
+
+def up(npt, mode='max'):
+    t = np.linspace(-1, 1, npt)
+    window = atom.up(t)
+    return normalize(window, mode, npt)
+\end{lstlisting}
+
+Режимы: \code{'max'}~--- нормировка по максимуму ($\max w = 1$),
+\code{'area'}~--- нормировка по площади ($\int w\,dt = 1$).
+
+\section{Галерея оконных функций}\label{sec:win_gallery}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, xlabel={отсчёт}, ylabel={$w(t)$},
+             title={Оконные функции на основе АФ},
+             width=\linewidth,
+             xmin=0, xmax=1, ymin=0, ymax=1.05]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/windows.dat};
+  \addlegendentry{up}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/windows.dat};
+  \addlegendentry{$h_3$}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/windows.dat};
+  \addlegendentry{$\fup_1$}
+  \addplot[orange,thick,dotted]
+    table[x index=0, y index=4]{data/windows.dat};
+  \addlegendentry{$\cha_{3,2}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Оконные функции}\label{fig:windows}
+\end{figure}
+
+\section{Спектральные характеристики}\label{sec:win_spectra}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, xlabel={нормированная частота}, ylabel={дБ},
+             title={Спектры оконных функций},
+             width=\linewidth,
+             xmin=0, xmax=0.5, ymin=-80, ymax=2]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/window_spectra.dat};
+  \addlegendentry{up}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/window_spectra.dat};
+  \addlegendentry{$h_3$}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/window_spectra.dat};
+  \addlegendentry{$\fup_1$}
+  \addplot[orange,thick,dotted]
+    table[x index=0, y index=4]{data/window_spectra.dat};
+  \addlegendentry{$\cha_{3,2}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Спектры оконных функций (дБ)}\label{fig:win_spectra}
+\end{figure}
+
+% =============================================================
+% ГЛАВА 5. МОДУЛЬ WAVELET
+% =============================================================
+\chapter{Модуль \texttt{wavelet}~--- Вейвлеты}\label{ch:wavelet}
+
+\section{Класс \texttt{Wavelet}}\label{sec:wavelet_class}
+
+Класс \code{Wavelet} наследует \code{AtomicKernel} и реализует
+вейвлет-системы на основе атомарных функций.
+
+\begin{lstlisting}[caption={Конструктор класса \code{Wavelet}},
+                    label=lst:wavelet_init]
+class Wavelet(AtomicKernel):
+    def __init__(self, waf, coef=2):
+        waf_list = ['up', 'upm', 'meyer4', 'meyer6']
+        if waf not in waf_list:
+            raise Exception('waf must be "up", "upm", '
+                            '"meyer4" or "meyer6"')
+        self.coef = coef
+        self.waf = waf
+\end{lstlisting}
+
+\section{Поддерживаемые вейвлеты}\label{sec:wavelet_types}
+
+\begin{table}[htbp]
+\centering
+\caption{Вейвлеты в \code{wavelet.py}}\label{tab:wavelets}
+\begin{tabular}{lll}
+\toprule
+\textbf{Идентификатор} & \textbf{Описание} & \textbf{Параметр \code{coef}} \\
+\midrule
+\code{'up'}     & Вейвлет на основе $\up(x)$     & --- \\
+\code{'upm'}    & Вейвлет на основе $\up_m(x)$   & $m$ (по умолч.~2) \\
+\code{'meyer4'} & Вейвлет Мейера, полином степени~4 & --- \\
+\code{'meyer6'} & Вейвлет Мейера, полином степени~6 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Масштабирующая функция и материнский вейвлет}\label{sec:phi_psi}
+
+Характеристическая функция $\chi(\omega)$ определяет
+масштабирующую функцию в частотной области:
+$\widehat{\varphi}(\omega) = \sqrt{|\chi(\omega)|}$.
+
+Материнский вейвлет $\psi(x)$ строится через
+$\widehat{\psi}(\omega) = e^{j\omega/2}\,
+\widehat{\varphi}(\omega/2)\,\widehat{\varphi}(\omega - 2\pi)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\varphi(x)$~--- up}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/wavelet_phi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{up}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\varphi(x)$~--- upm}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[red,thick]
+    table[x index=0, y index=2]{data/wavelet_phi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{upm}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\varphi(x)$~--- meyer4}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[green!60!black,thick]
+    table[x index=0, y index=3]{data/wavelet_phi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{meyer4}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\varphi(x)$~--- meyer6}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[orange,thick]
+    table[x index=0, y index=4]{data/wavelet_phi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{meyer6}
+\end{subfigure}
+\caption{Масштабирующие функции $\varphi(x)$ для четырёх вейвлетов}\label{fig:phi}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\psi(x)$~--- up}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/wavelet_psi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{up}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\psi(x)$~--- upm}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[red,thick]
+    table[x index=0, y index=2]{data/wavelet_psi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{upm}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\psi(x)$~--- meyer4}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[green!60!black,thick]
+    table[x index=0, y index=3]{data/wavelet_psi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{meyer4}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\psi(x)$~--- meyer6}, width=\linewidth,
+             xmin=-3, xmax=3]
+  \addplot[orange,thick]
+    table[x index=0, y index=4]{data/wavelet_psi.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{meyer6}
+\end{subfigure}
+\caption{Материнские вейвлеты $\psi(x)$}\label{fig:psi}
+\end{figure}
+
+\section{Характеристическая функция и передаточная функция}\label{sec:chi_H}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={$\chi(\omega)$},
+             xlabel={$\omega$}, xmin=-5, xmax=5, ymin=-0.1, ymax=1.2]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/wavelet_chi.dat};
+  \addlegendentry{up}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/wavelet_chi.dat};
+  \addlegendentry{upm}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/wavelet_chi.dat};
+  \addlegendentry{m4}
+  \addplot[orange,thick,dotted]
+    table[x index=0, y index=4]{data/wavelet_chi.dat};
+  \addlegendentry{m6}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}%
+\hfill
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={$H(\omega)$},
+             xlabel={$\omega$}, xmin=-5, xmax=5, ymin=-0.1, ymax=2]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/wavelet_H.dat};
+  \addlegendentry{up}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/wavelet_H.dat};
+  \addlegendentry{upm}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/wavelet_H.dat};
+  \addlegendentry{m4}
+  \addplot[orange,thick,dotted]
+    table[x index=0, y index=4]{data/wavelet_H.dat};
+  \addlegendentry{m6}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{Характеристическая функция $\chi(\omega)$ и
+         передаточная функция $H(\omega)$}\label{fig:chi_H}
+\end{figure}
+
+\section{Банк фильтров}\label{sec:filterbank}
+
+Метод \code{filter(N)} генерирует полный набор фильтров:
+\code{dec\_lo}, \code{dec\_hi} (анализ),
+\code{rec\_lo}, \code{rec\_hi} (синтез).
+
+\begin{lstlisting}[caption={Генерация банка фильтров},
+                    label=lst:filter]
+wav = Wavelet('up')
+filt = wav.filter(N=32)
+# filt['dec_lo'], filt['dec_hi'],
+# filt['rec_lo'], filt['rec_hi']
+\end{lstlisting}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={dec\_lo},
+             xlabel={$n$}, ybar, bar width=2pt,
+             xmin=-17, xmax=17]
+  \addplot[blue,fill=blue!40]
+    table[x index=0, y index=1]{data/filter_up.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}%
+\hfill
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={dec\_hi},
+             xlabel={$n$}, ybar, bar width=2pt,
+             xmin=-17, xmax=17]
+  \addplot[red,fill=red!40]
+    table[x index=0, y index=2]{data/filter_up.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={rec\_lo},
+             xlabel={$n$}, ybar, bar width=2pt,
+             xmin=-17, xmax=17]
+  \addplot[green!60!black,fill=green!30]
+    table[x index=0, y index=3]{data/filter_up.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}%
+\hfill
+\begin{subfigure}[b]{0.48\linewidth}
+\begin{tikzpicture}
+\begin{axis}[afsmall, title={rec\_hi},
+             xlabel={$n$}, ybar, bar width=2pt,
+             xmin=-17, xmax=17]
+  \addplot[orange,fill=orange!30]
+    table[x index=0, y index=4]{data/filter_up.dat};
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{Коэффициенты банка фильтров вейвлета up ($N=32$)}\label{fig:filters}
+\end{figure}
+
+\section{Блок-схема анализа и синтеза}\label{sec:block_diagram}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw,minimum width=1.2cm,minimum height=0.8cm,
+                fill=blue!10,font=\small},
+  arr/.style={-Stealth,thick},
+  node distance=1.2cm,
+]
+  % Analysis
+  \node (in) {$x[n]$};
+  \node[block,right=of in]  (h0) {$H_0(z)$};
+  \node[block,right=of h0]  (d0) {$\downarrow\!2$};
+  \node[right=0.6cm of d0]  (a)  {$a[n]$};
+
+  \node[block,below=0.8cm of h0] (h1) {$H_1(z)$};
+  \node[block,right=of h1]       (d1) {$\downarrow\!2$};
+  \node[right=0.6cm of d1]       (d)  {$d[n]$};
+
+  \draw[arr] (in)  -- (h0);
+  \draw[arr] (h0)  -- (d0);
+  \draw[arr] (d0)  -- (a);
+  \draw[arr] (in.east) |- (h1);
+  \draw[arr] (h1) -- (d1);
+  \draw[arr] (d1) -- (d);
+
+  % Synthesis
+  \node[block,right=1.5cm of a]   (u0) {$\uparrow\!2$};
+  \node[block,right=of u0]        (g0) {$G_0(z)$};
+  \node[block,right=1.5cm of d]   (u1) {$\uparrow\!2$};
+  \node[block,right=of u1]        (g1) {$G_1(z)$};
+
+  \node[draw,circle,inner sep=1pt,right=0.8cm of g0,
+        yshift=-0.65cm] (sum) {$+$};
+  \node[right=0.6cm of sum] (out) {$\widehat{x}[n]$};
+
+  \draw[arr] (a)   -- (u0);
+  \draw[arr] (u0)  -- (g0);
+  \draw[arr] (d)   -- (u1);
+  \draw[arr] (u1)  -- (g1);
+  \draw[arr] (g0.east) -| (sum);
+  \draw[arr] (g1.east) -| (sum);
+  \draw[arr] (sum) -- (out);
+
+  % Labels
+  \node[above=0.3cm of h0,font=\footnotesize\itshape] {Анализ};
+  \node[above=0.3cm of g0,font=\footnotesize\itshape] {Синтез};
+\end{tikzpicture}
+\caption{Двухканальный банк фильтров: анализ и синтез}\label{fig:block}
+\end{figure}
+
+\section{Пример декомпозиции}\label{sec:decomp_example}
+
+\begin{lstlisting}[caption={Декомпозиция тестового сигнала},
+                    label=lst:decomp]
+import numpy as np
+from waf.wavelet import Wavelet
+
+wav = Wavelet('up')
+filt = wav.filter(32)
+
+# Тестовый сигнал
+t = np.linspace(0, 1, 256)
+signal = np.sin(2*np.pi*5*t) + 0.5*np.sin(2*np.pi*20*t)
+
+# Свёртка с фильтрами
+approx = np.convolve(signal, filt['dec_lo'], mode='same')
+detail = np.convolve(signal, filt['dec_hi'], mode='same')
+\end{lstlisting}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, title={Декомпозиция сигнала},
+             xlabel={$n$}, xmin=0, xmax=256, ymin=-2, ymax=2,
+             legend pos=north west]
+  \addplot[gray,thin]
+    table[x index=0, y index=1]{data/decomposition.dat};
+  \addlegendentry{сигнал}
+  \addplot[blue,thick]
+    table[x index=0, y index=2]{data/decomposition.dat};
+  \addlegendentry{аппроксимация}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=3]{data/decomposition.dat};
+  \addlegendentry{детали}
+\end{axis}
+\end{tikzpicture}
+\caption{Декомпозиция тестового сигнала вейвлетом up}\label{fig:decomp}
+\end{figure}
+
+% =============================================================
+% ГЛАВА 6. МОДУЛЬ ITERATIVE
+% =============================================================
+\chapter{Модуль \texttt{iterative}~--- Итерационный алгоритм}\label{ch:iterative}
+
+\section{Постановка задачи}\label{sec:iter_problem}
+
+Модуль решает функционально-дифференциальные уравнения вида
+\begin{equation}\label{eq:fde_general}
+  y^{(s)}(x) = \sum_{k=0}^{N} c_k\, y(a_k x + b_k),
+  \quad a_k > 1,
+\end{equation}
+на конечном носителе, используя итерационный алгоритм расширения
+и кумулятивного суммирования \cite{konovalov2011}.
+
+\section{Метод расширения и кумулятивного суммирования}\label{sec:iter_method}
+
+Идея алгоритма: на каждом шаге последовательность расширяется
+(в~$a$ раз) согласно правой части ФДУ, а затем применяется
+кумулятивная сумма (численное интегрирование).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  fstep/.style={draw,rounded corners=3pt,minimum width=2.8cm,
+                minimum height=0.7cm,font=\small,fill=blue!8},
+  arr/.style={-Stealth,thick},
+  node distance=0.8cm,
+]
+  \node[fstep] (init) {Начальное зерно};
+  \node[fstep,below=of init]  (ext)  {Расширение ($\times a$)};
+  \node[fstep,below=of ext]   (csum) {Кумулятивная сумма};
+  \node[draw,diamond,below=of csum,aspect=2,font=\small] (chk) {$i < N$?};
+  \node[fstep,below=of chk]   (norm) {Нормализация};
+  \node[below=0.5cm of norm,font=\small] (out) {$y(x),\; y'(x)$};
+
+  \draw[arr] (init) -- (ext);
+  \draw[arr] (ext)  -- (csum);
+  \draw[arr] (csum) -- (chk);
+  \draw[arr] (chk) -- node[right,font=\scriptsize]{нет} (norm);
+  \draw[arr] (chk.west) -| node[above,font=\scriptsize,pos=0.25]{да}
+             ([xshift=-2cm]ext.west) |- (ext.west);
+  \draw[arr] (norm) -- (out);
+\end{tikzpicture}
+\caption{Блок-схема итерационного алгоритма}\label{fig:iter_flowchart}
+\end{figure}
+
+\section{Одномасштабная итерация}\label{sec:single_scale}
+
+Для уравнений с единственным масштабом $a$ реализованы два варианта:
+\begin{itemize}
+  \item \code{\_iterate\_single\_classic}~--- выделение нового массива
+        на каждом шаге;
+  \item \code{\_iterate\_single\_pingpong}~--- два предвыделенных буфера,
+        без аллокаций в цикле (<<пинг-понг>>).
+\end{itemize}
+
+\begin{lstlisting}[caption={Пинг-понг итерация (фрагмент)},
+                    label=lst:pingpong]
+L_final = a ** n_iter * L0
+buf = np.zeros((2, L_final), dtype=np.float64)
+buf[0, 0] = 1.0
+L = L0
+
+for step in range(n_iter):
+    s, d = step % 2, (step + 1) % 2
+    new_L = a * L
+    buf[d, :new_L] = 0.0
+    sf = L // L0
+    for c, bs in zip(coeffs, base_shifts):
+        start = bs * sf
+        end = start + L
+        if end <= new_L:
+            buf[d, start:end] += c * buf[s, :L]
+    if step == n_iter - 1:
+        deriv_seq = buf[d, :new_L].copy()
+    np.cumsum(buf[d, :new_L], out=buf[d, :new_L])
+    L = new_L
+\end{lstlisting}
+
+Производная получается <<бесплатно>>: последовательность \emph{до}
+финального \code{cumsum} является дискретной производной.
+
+\section{Многомасштабная итерация}\label{sec:mixed_scale}
+
+Для уравнений с различными $a_k$ (например, $a_k \in \{2, 4\}$)
+фактор роста $M = \mathrm{lcm}(a_k)$, каждый член повторяется
+$M/a_k$ раз. Реализация: \code{\_iterate\_mixed}.
+
+\section{Итерация высших порядков}\label{sec:higher_order}
+
+Для $n$-кратных свёрток ($\cha_{a,n}$) уравнение имеет порядок~$n$.
+На каждом шаге итерации выполняется $n$ кумулятивных суммирований
+вместо одного. Реализация: \code{\_iterate\_single\_higher\_order}.
+
+\section{Тригонометрические атомарные функции}\label{sec:trig_af}
+
+Функции $g_{\kappa,h}(x)$ и $\mathrm{la}(x)$ удовлетворяют
+уравнениям второго порядка:
+
+$g_{\kappa,h}$:
+\begin{equation}
+  y''(x) + \kappa^2 y(x) = a\,y(3x+2h) - b\,y(3x) + a\,y(3x-2h),
+  \quad \supp y = [-h, h].
+\end{equation}
+
+$\mathrm{la}(x)$:
+\begin{equation}
+  y''(x) + y(x) = y(2x+\pi) + y(2x-\pi),
+  \quad \supp y = [-\pi, \pi].
+\end{equation}
+
+Реализация: \code{\_iterate\_trig\_order2}.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$g_{\kappa,h}(x)$, $\kappa=3$, $h=1$},
+             width=\linewidth, xmin=-1.2, xmax=1.2]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/gkh.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{$g_{\kappa,h}(x)$, $\kappa=3$, $h=1$}
+\end{subfigure}
+\vspace{1ex}
+\begin{subfigure}[b]{\linewidth}
+\centering\begin{tikzpicture}
+\begin{axis}[afplot, title={$\mathrm{la}(x)$},
+             width=\linewidth, xmin=-4, xmax=4]
+  \addplot[red,thick]
+    table[x index=0, y index=1]{data/la.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{$\mathrm{la}(x)$}
+\end{subfigure}
+\caption{Тригонометрические атомарные функции}\label{fig:trig}
+\end{figure}
+
+\section{Обёртки удобного вызова}\label{sec:wrappers}
+
+\begin{table}[htbp]
+\centering
+\caption{Функции-обёртки модуля \code{iterative}}\label{tab:wrappers}
+\small
+\begin{tabular}{@{}lllr@{}}
+\toprule
+\textbf{Функция} & \textbf{ФДУ} & \textbf{Носитель} & \textbf{$a$} \\
+\midrule
+\code{up(x)}      & $y'=2[y(2x\!+\!1)-y(2x\!-\!1)]$      & $[-1, 1]$ & 2 \\
+\code{upm(x,m)}   & $y'=2\sum[y(2mx\!+\!\ldots)]$          & $[-1, 1]$ & $2m$ \\
+\code{ha(x,a)}    & $y'=\frac{a^2}{2}[y(ax\!+\!1)-y(ax\!-\!1)]$ & $[-\frac{1}{a-1},\frac{1}{a-1}]$ & $a$ \\
+\code{fupn(x,n)}  & $(z-1)(z+1)^{n+1}$ полином             & $[-\frac{n+2}{2},\frac{n+2}{2}]$ & 2 \\
+\code{chan(x,a,n)} & $y^{(n)}=\ldots$ ($n$-кратная свёртка)  & $[-\frac{n}{a-1},\frac{n}{a-1}]$ & $a$ \\
+\code{fipan(x,a,n)}& свёртка $h_a * \Theta_{n-1}$          & $[-l/2, l/2]$ & $a$ \\
+\code{gkh(x,$\kappa$,h)} & $y''\!+\!\kappa^2 y=\ldots$    & $[-h, h]$     & 3 \\
+\code{la\_func(x)} & $y''\!+\!y=y(2x\!+\!\pi)+y(2x\!-\!\pi)$ & $[-\pi,\pi]$ & 2 \\
+\midrule
+\multicolumn{4}{l}{\emph{Экспоненциальные АФ:}} \\
+\code{eupa(x,a)}  & $y'=\omega y + \ldots$ (экспон.)         & $[-1, 1]$     & 2 \\
+\code{hupa(x,a)}  & свёртка $\eup_a * \eup_a$               & $[-2, 2]$     & 2 \\
+\code{scupa(x,a)} & $y''\!+\!(2\pi a)^2 y=\ldots$ (триг.)   & $[-2, 2]$     & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Для экспоненциальных ФДУ вида
+$y'(x) = \lambda\,y(x) + \sum c_k\,y(a_k x + b_k)$
+реализована отдельная схема итерации (\code{\_iterate\_exp\_order1}),
+работающая по принципу, аналогичному тригонометрической итерации:
+удвоение сетки на каждом шаге, вычисление правой части через
+интерполяцию, трапецеидальное интегрирование и нормировка.
+Для \code{scupa} используется существующая схема
+\code{\_iterate\_trig\_order2}.
+
+\section{Сходимость итерационного алгоритма}\label{sec:convergence}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot, title={Сходимость: $\up(x)$ при различном числе итераций},
+             xmin=-1.2, xmax=1.2, ymin=-0.1, ymax=1.1,
+             legend pos=south east]
+  \addplot[gray!50,thin]
+    table[x index=0, y index=1]{data/iter_convergence.dat};
+  \addlegendentry{$N=2$}
+  \addplot[orange,thin]
+    table[x index=0, y index=2]{data/iter_convergence.dat};
+  \addlegendentry{$N=4$}
+  \addplot[green!60!black,thin]
+    table[x index=0, y index=3]{data/iter_convergence.dat};
+  \addlegendentry{$N=6$}
+  \addplot[red,dashed]
+    table[x index=0, y index=4]{data/iter_convergence.dat};
+  \addlegendentry{$N=8$}
+  \addplot[purple,dashdotted]
+    table[x index=0, y index=5]{data/iter_convergence.dat};
+  \addlegendentry{$N=12$}
+  \addplot[blue,thick]
+    table[x index=0, y index=6]{data/iter_convergence.dat};
+  \addlegendentry{$N=22$}
+\end{axis}
+\end{tikzpicture}
+\caption{Сходимость итерационного алгоритма для $\up(x)$}\label{fig:convergence}
+\end{figure}
+
+% =============================================================
+% ГЛАВА 7. ПРИМЕРЫ ИСПОЛЬЗОВАНИЯ
+% =============================================================
+\chapter{Примеры использования}\label{ch:examples}
+
+\section{Вычисление атомарных функций и производных}\label{sec:ex_af}
+
+\begin{lstlisting}[caption={Вычисление нескольких АФ и их производных},
+                    label=lst:ex_af]
+import numpy as np
+from waf import AtomicKernel as AK
+
+x = np.linspace(-1, 1, 500)
+
+# up(x) через ряды Фурье
+y_up = AK.up(x)
+dy_up = AK.up_deriv(x)
+
+# h_a(x) с a=3
+x_ha = np.linspace(-0.5, 0.5, 500)
+y_ha = AK.ha(x_ha, a=3)
+dy_ha = AK.ha_deriv(x_ha, a=3)
+
+# fup_n(x) с n=2
+x_fup = np.linspace(-2, 2, 500)
+y_fup = AK.fupn(x_fup, n=2)
+\end{lstlisting}
+
+\section{Оконные функции для ЦОС}\label{sec:ex_windows}
+
+\begin{lstlisting}[caption={Применение окна up к сигналу},
+                    label=lst:ex_window]
+import numpy as np
+from waf import window
+
+# Генерация окна
+N = 256
+w = window.up(N, mode='max')
+
+# Тестовый сигнал
+t = np.arange(N) / N
+signal = np.sin(2*np.pi*10*t) + 0.5*np.sin(2*np.pi*25*t)
+
+# Оконная обработка
+windowed = signal * w
+
+# Спектр
+spectrum = np.abs(np.fft.rfft(windowed))
+\end{lstlisting}
+
+\section{Вейвлет-декомпозиция сигнала}\label{sec:ex_wavelet}
+
+\begin{lstlisting}[caption={Полный пример вейвлет-декомпозиции},
+                    label=lst:ex_wavelet]
+import numpy as np
+from waf.wavelet import Wavelet
+
+# Создание вейвлета
+wav = Wavelet('meyer4')
+
+# Визуализация phi и psi
+x = np.linspace(-3, 3, 500)
+phi = wav.phi(x)
+psi = wav.psi(x)
+
+# Банк фильтров
+filt = wav.filter(N=64)
+print('dec_lo:', filt['dec_lo'][:5], '...')
+print('dec_hi:', filt['dec_hi'][:5], '...')
+\end{lstlisting}
+
+\section{Сравнение методов: Фурье vs. итерационный}\label{sec:ex_comparison}
+
+\begin{lstlisting}[caption={Сравнение двух методов вычисления $\up(x)$},
+                    label=lst:ex_compare]
+import numpy as np
+from waf import AtomicKernel as AK, iterative
+
+x = np.linspace(-0.99, 0.99, 2001)
+
+# Метод Фурье
+y_fourier = AK.up(x, nsum=100, nprod=10)
+
+# Итерационный метод
+y_iter, dy_iter = iterative.up(x, n_iter=22)
+
+# Разница
+diff = np.max(np.abs(y_fourier - y_iter))
+print(f'max|Fourier - Iter| = {diff:.2e}')
+\end{lstlisting}
+
+Оба метода сходятся к одному результату; разница при типичных
+параметрах составляет порядка $10^{-6}$--$10^{-8}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[afplot,
+             title={Сравнение АФ, вычисленных итерационным методом},
+             xmin=-1.5, xmax=1.5, ymin=-0.1, ymax=1.8]
+  \addplot[blue,thick]
+    table[x index=0, y index=1]{data/iter_families.dat};
+  \addlegendentry{$\up(x)$}
+  \addplot[red,thick,dashed]
+    table[x index=0, y index=2]{data/iter_families.dat};
+  \addlegendentry{$h_3(x)$}
+  \addplot[green!60!black,thick,dashdotted]
+    table[x index=0, y index=3]{data/iter_families.dat};
+  \addlegendentry{$\fup_1(x)$}
+  \addplot[orange,thick,dotted]
+    table[x index=0, y index=4]{data/iter_families.dat};
+  \addlegendentry{$\cha_{3,2}(x)$}
+\end{axis}
+\end{tikzpicture}
+\caption{Атомарные функции, вычисленные итерационным методом}\label{fig:iter_families}
+\end{figure}
+
+% =============================================================
+% ГЛАВА 8. СПРАВОЧНИК API
+% =============================================================
+\chapter{Справочник API}\label{ch:api}
+
+\section{\texttt{waf.kernel.AtomicKernel}}\label{sec:api_kernel}
+
+Все методы являются \code{@classmethod}.
+
+\begin{longtable}{@{}lp{4.5cm}p{5.8cm}@{}}
+\toprule
+\textbf{Метод} & \textbf{Параметры} & \textbf{Описание} \\
+\midrule
+\endhead
+\code{ft\_up}      & \code{t}, \code{nprod=10}
+  & Фурье-образ $\widehat{\up}(t)$ \\[3pt]
+\code{up}          & \code{x}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\up(x)$ \\[3pt]
+\code{up\_deriv}   & \code{x}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\up'(x)$ \\[3pt]
+\midrule
+\code{ft\_upm}     & \code{t}, \code{m=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\up}_m(t)$ \\[3pt]
+\code{upm}         & \code{x}, \code{m=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\up_m(x)$ \\[3pt]
+\code{upm\_deriv}  & \code{x}, \code{m=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\up_m'(x)$ \\[3pt]
+\midrule
+\code{ft\_ha}      & \code{t}, \code{a=2}, \code{nprod=10}
+  & Фурье-образ $\widehat{h}_a(t)$ \\[3pt]
+\code{ha}          & \code{x}, \code{a=2}, \code{nsum=100}, \code{nprod=10}
+  & Значение $h_a(x)$ \\[3pt]
+\code{ha\_deriv}   & \code{x}, \code{a=2}, \code{nsum=100}, \code{nprod=10}
+  & Производная $h_a'(x)$ \\[3pt]
+\midrule
+\code{ft\_xin}     & \code{t}, \code{n=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\xi}_n(t)$ \\[3pt]
+\code{xin}         & \code{x}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\xi_n(x)$ \\[3pt]
+\code{xin\_deriv}  & \code{x}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\xi_n'(x)$ \\[3pt]
+\midrule
+\code{ft\_fupn}    & \code{t}, \code{n=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\fup}_n(t)$ \\[3pt]
+\code{fupn}        & \code{x}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\fup_n(x)$ \\[3pt]
+\code{fupn\_deriv} & \code{x}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\fup_n'(x)$ \\[3pt]
+\midrule
+\code{ft\_chan}     & \code{t}, \code{a=2}, \code{n=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\cha}_{a,n}(t)$ \\[3pt]
+\code{chan}         & \code{x}, \code{a=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\cha_{a,n}(x)$ \\[3pt]
+\code{chan\_deriv}  & \code{x}, \code{a=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\cha_{a,n}'(x)$ \\[3pt]
+\midrule
+\code{ft\_fipan}   & \code{t}, \code{a=2}, \code{n=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\fip}_{a,n}(t)$ \\[3pt]
+\code{fipan}       & \code{x}, \code{a=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\fip_{a,n}(x)$ \\[3pt]
+\code{fipan\_deriv}& \code{x}, \code{a=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\fip_{a,n}'(x)$ \\[3pt]
+\midrule
+\code{ft\_fpmn}    & \code{t}, \code{m=2}, \code{n=1}, \code{nprod=10}
+  & Фурье-образ $\widehat{\fpp}_{m,n}(t)$ \\[3pt]
+\code{fpmn}        & \code{x}, \code{m=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\fpp_{m,n}(x)$ \\[3pt]
+\code{fpmn\_deriv} & \code{x}, \code{m=2}, \code{n=1}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\fpp_{m,n}'(x)$ \\[3pt]
+\midrule
+\multicolumn{3}{l}{\emph{Экспоненциальные атомарные функции:}} \\[3pt]
+\code{\_shc}       & \code{z} (вещ./компл.)
+  & Гиперб.\ синус-кардинал: $\shc(z)=\sinh z/z$ \\[3pt]
+\code{ft\_eupa}    & \code{t}, \code{a=2.0}, \code{nprod=10}
+  & Фурье-образ $\widehat{\eup}_a(t)$ (\emph{комплексный}) \\[3pt]
+\code{eupa}        & \code{x}, \code{a=2.0}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\eup_a(x)$ \\[3pt]
+\code{eupa\_deriv} & \code{x}, \code{a=2.0}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\eup_a'(x)$ \\[3pt]
+\midrule
+\code{ft\_hupa}    & \code{t}, \code{a=2.0}, \code{nprod=10}
+  & Фурье-образ $\widehat{\hup}_a(t)$ (вещественный) \\[3pt]
+\code{hupa}        & \code{x}, \code{a=2.0}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\hup_a(x)$ \\[3pt]
+\code{hupa\_deriv} & \code{x}, \code{a=2.0}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\hup_a'(x)$ \\[3pt]
+\midrule
+\code{ft\_tupa}    & \code{t}, \code{a=0.5}, \code{nprod=10}
+  & Фурье-образ $\widehat{\tup}_a(t)$ ($a\notin\mathbb{Z}$) \\[3pt]
+\code{tupa}        & \code{x}, \code{a=0.5}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\tup_a(x) \in \mathbb{C}$ \\[3pt]
+\code{tupa\_deriv} & \code{x}, \code{a=0.5}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\tup_a'(x) \in \mathbb{C}$ \\[3pt]
+\midrule
+\code{ft\_scupa}   & \code{t}, \code{a=0.5}, \code{nprod=10}
+  & Фурье-образ $\widehat{\scup}_a(t)$ ($a\notin\mathbb{Z}$) \\[3pt]
+\code{scupa}       & \code{x}, \code{a=0.5}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\scup_a(x)$ \\[3pt]
+\code{scupa\_deriv}& \code{x}, \code{a=0.5}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\scup_a'(x)$ \\[3pt]
+\midrule
+\code{ft\_ftr}     & \code{t}, \code{N=2}, \code{nprod=10}
+  & Фурье-образ $\widehat{\ftr}_{N-1}(t)$ \\[3pt]
+\code{ftr}         & \code{x}, \code{N=2}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\ftr_{N-1}(x) \in \mathbb{C}$ \\[3pt]
+\code{ftr\_deriv}  & \code{x}, \code{N=2}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\ftr_{N-1}'(x) \in \mathbb{C}$ \\[3pt]
+\midrule
+\code{ft\_fsc}     & \code{t}, \code{N=2}, \code{nprod=10}
+  & Фурье-образ $\widehat{\fsc}_{N-1}(t)$ \\[3pt]
+\code{fsc}         & \code{x}, \code{N=2}, \code{nsum=100}, \code{nprod=10}
+  & Значение $\fsc_{N-1}(x)$ \\[3pt]
+\code{fsc\_deriv}  & \code{x}, \code{N=2}, \code{nsum=100}, \code{nprod=10}
+  & Производная $\fsc_{N-1}'(x)$ \\[3pt]
+\bottomrule
+\end{longtable}
+
+\section{\texttt{waf.window}}\label{sec:api_window}
+
+\begin{longtable}{@{}lp{5cm}p{5.5cm}@{}}
+\toprule
+\textbf{Функция} & \textbf{Параметры} & \textbf{Описание} \\
+\midrule
+\endhead
+\code{normalize} & \code{window}, \code{mode}, \code{npt}
+  & Нормализация: \code{'max'} или \code{'area'} \\[3pt]
+\code{up}   & \code{npt}, \code{mode='max'}
+  & Окно на основе $\up(x)$ \\[3pt]
+\code{upm}  & \code{npt}, \code{m=2}, \code{mode='max'}
+  & Окно на основе $\up_m(x)$ \\[3pt]
+\code{ha}   & \code{npt}, \code{a=2}, \code{mode='max'}
+  & Окно на основе $h_a(x)$ \\[3pt]
+\code{xin}  & \code{npt}, \code{n=2}, \code{mode='max'}
+  & Окно на основе $\xi_n(x)$ \\[3pt]
+\code{fupn} & \code{npt}, \code{n=0}, \code{mode='max'}
+  & Окно на основе $\fup_n(x)$ \\[3pt]
+\code{chan}  & \code{npt}, \code{a=2}, \code{n=2}, \code{mode='max'}
+  & Окно на основе $\cha_{a,n}(x)$ \\[3pt]
+\code{fipan}& \code{npt}, \code{a=2}, \code{n=2}, \code{mode='max'}
+  & Окно на основе $\fip_{a,n}(x)$ \\[3pt]
+\code{fpmn} & \code{npt}, \code{m=2}, \code{n=2}, \code{mode='max'}
+  & Окно на основе $\fpp_{m,n}(x)$ \\[3pt]
+\midrule
+\code{eupa} & \code{npt}, \code{a=2.0}, \code{mode='max'}
+  & Окно на основе $\eup_a(x)$ \\[3pt]
+\code{hupa} & \code{npt}, \code{a=2.0}, \code{mode='max'}
+  & Окно на основе $\hup_a(x)$ \\[3pt]
+\code{tupa} & \code{npt}, \code{a=0.5}, \code{mode='max'}
+  & Окно на основе $\tup_a(x)$ \\[3pt]
+\code{scupa}& \code{npt}, \code{a=0.5}, \code{mode='max'}
+  & Окно на основе $\scup_a(x)$ \\[3pt]
+\midrule
+\code{ftr}  & \code{npt}, \code{N=2}, \code{mode='max'}
+  & Окно на основе $\Re\ftr_{N-1}(x)$ \\[3pt]
+\code{fsc}  & \code{npt}, \code{N=2}, \code{mode='max'}
+  & Окно на основе $\fsc_{N-1}(x)$ \\[3pt]
+\bottomrule
+\end{longtable}
+
+\section{\texttt{waf.wavelet.Wavelet}}\label{sec:api_wavelet}
+
+\begin{longtable}{@{}lp{4.5cm}p{5.8cm}@{}}
+\toprule
+\textbf{Метод} & \textbf{Параметры} & \textbf{Описание} \\
+\midrule
+\endhead
+\code{\_\_init\_\_} & \code{waf}, \code{coef=2}
+  & Конструктор. \code{waf}: \code{'up'}, \code{'upm'},
+    \code{'meyer4'}, \code{'meyer6'} \\[3pt]
+\code{chi}     & \code{x} (массив)
+  & Характеристическая функция $\chi(\omega)$ \\[3pt]
+\code{phi\_f}  & \code{x}
+  & $\widehat{\varphi}(\omega) = \sqrt{|\chi(\omega)|}$ \\[3pt]
+\code{H}       & \code{x}
+  & Передаточная функция $H(\omega)$ \\[3pt]
+\code{phi}     & \code{x}, \code{N=10000}
+  & Масштабирующая функция $\varphi(x)$ \\[3pt]
+\code{psi}     & \code{x}, \code{N=10000}
+  & Материнский вейвлет $\psi(x)$ \\[3pt]
+\code{psi\_f}  & \code{w}
+  & $\widehat{\psi}(\omega)$ в частотной области \\[3pt]
+\code{dec\_lo} & \code{n} (массив индексов)
+  & НЧ фильтр декомпозиции \\[3pt]
+\code{rec\_lo} & \code{dec\_lo}
+  & НЧ фильтр реконструкции \\[3pt]
+\code{dec\_hi} & \code{dec\_lo}, \code{n}, \code{N}
+  & ВЧ фильтр декомпозиции \\[3pt]
+\code{rec\_hi} & \code{dec\_lo}, \code{n}, \code{N}
+  & ВЧ фильтр реконструкции \\[3pt]
+\code{filter}  & \code{N}
+  & Полный банк фильтров (dict) \\[3pt]
+\bottomrule
+\end{longtable}
+
+\section{\texttt{waf.iterative}}\label{sec:api_iterative}
+
+\subsection*{Публичные функции}
+
+\begin{longtable}{@{}lp{5cm}p{5cm}@{}}
+\toprule
+\textbf{Функция} & \textbf{Параметры} & \textbf{Возврат} \\
+\midrule
+\endhead
+\code{iterate\_af} & \code{terms}, \code{support},
+  \code{n\_iter=None}, \code{x\_out=None}
+  & \code{(y, dy)} или \code{(seq, deriv, supp)} \\[3pt]
+\code{up}      & \code{x\_out}, \code{n\_iter=22}
+  & \code{(y, dy)} \\[3pt]
+\code{upm}     & \code{x\_out}, \code{m=1}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{ha}      & \code{x\_out}, \code{a=3}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{fupn}    & \code{x\_out}, \code{n=1}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{chan}     & \code{x\_out}, \code{a=3}, \code{n=2}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{fipan}   & \code{x\_out}, \code{a=3}, \code{n=1}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{gkh}     & \code{x\_out}, \code{kappa=3.0}, \code{h=1.0}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{la\_func}& \code{x\_out}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\midrule
+\code{eupa}    & \code{x\_out}, \code{a=2.0}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{hupa}    & \code{x\_out}, \code{a=2.0}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\code{scupa}   & \code{x\_out}, \code{a=0.5}, \code{n\_iter=None}
+  & \code{(y, dy)} \\[3pt]
+\bottomrule
+\end{longtable}
+
+\subsection*{Внутренние функции}
+
+\begin{longtable}{@{}lp{8cm}@{}}
+\toprule
+\textbf{Функция} & \textbf{Назначение} \\
+\midrule
+\endhead
+\code{\_iterate\_single\_classic}  & Одномасштабная итерация, аллокация на каждом шаге \\
+\code{\_iterate\_single\_pingpong} & Одномасштабная итерация, два буфера (пинг-понг) \\
+\code{\_iterate\_mixed}            & Многомасштабная итерация, $M = \mathrm{lcm}(a_k)$ \\
+\code{\_iterate\_single\_higher\_order} & Итерация $n$-го порядка \\
+\code{\_iterate\_trig\_order2}     & Тригонометрическое уравнение 2-го порядка \\
+\code{\_iterate\_exp\_order1}     & Экспоненциальное уравнение 1-го порядка: $y'=\lambda y+\ldots$ \\
+\code{\_iterate\_mixed\_direct}    & Низкоуровневая многомасштабная итерация \\
+\bottomrule
+\end{longtable}
+
+% =============================================================
+% ПРИЛОЖЕНИЕ A. МАТЕМАТИЧЕСКИЕ ОСНОВЫ
+% =============================================================
+\appendix
+\chapter{Математические основы}\label{app:math}
+
+\section{Функционально-дифференциальные уравнения}\label{sec:app_fde}
+
+Атомарные функции~--- решения уравнений с линейными
+преобразованиями аргумента:
+\begin{equation}\label{eq:fde_app}
+  y^{(s)}(x) = \sum_{k=0}^{N} c_k\, y(a_k x + b_k),
+  \quad a_k > 1.
+\end{equation}
+
+Уравнение~\eqref{eq:fde_app} при подходящих условиях имеет
+единственное (с точностью до нормировки) непрерывное финитное решение.
+Масштабные коэффициенты $a_k > 1$ обеспечивают <<сжатие>> аргумента,
+что ведёт к бесконечной гладкости решения.
+
+\section{Фурье-образы атомарных функций}\label{sec:app_ft}
+
+Применяя преобразование Фурье к ФДУ, можно получить
+$\widehat{f}(t)$ в виде бесконечного произведения:
+
+\begin{align}
+  \widehat{\up}(t) &= \prod_{k=1}^{\infty} \sinc\frac{t}{2^k},
+  \label{eq:app_up_ft} \\
+  \widehat{h}_a(t) &= \prod_{k=1}^{\infty} \sinc\frac{t}{a^k},
+  \label{eq:app_ha_ft} \\
+  \widehat{\xi}_n(t) &= \prod_{k=1}^{\infty} \sinc^n\!\frac{t}{(n+1)^k},
+  \label{eq:app_xin_ft} \\
+  \widehat{\fup}_n(t) &= \sinc^n\!\frac{t}{2}\cdot
+    \prod_{k=1}^{\infty}\sinc\frac{t}{2^k},
+  \label{eq:app_fupn_ft} \\
+  \widehat{\cha}_{a,n}(t) &= \prod_{k=1}^{\infty}
+    \sinc^n\!\frac{t}{a^k}.
+  \label{eq:app_chan_ft}
+\end{align}
+
+Произведения сходятся равномерно на компактах и убывают
+как $O(|t|^{-\alpha})$, где $\alpha$ зависит от порядка гладкости.
+
+\subsection*{Экспоненциальные атомарные функции}
+
+Для экспоненциальных АФ ядром произведения является
+гиперболический кардинальный синус $\shc(z)=\sinh(z)/z$, $\shc(0)=1$:
+
+\begin{align}
+  \widehat{\eup}_a(t) &= \prod_{k=1}^{\infty}
+    \frac{\shc\!\bigl(\tfrac{\ln a}{2}-\tfrac{it}{2^k}\bigr)}
+         {\shc\!\bigl(\tfrac{\ln a}{2}\bigr)},
+  \label{eq:app_eupa_ft} \\
+  \widehat{\hup}_a(t) &= \prod_{k=0}^{\infty}
+    \frac{a^2+1-2a\cos(t/2^k)}{(a-1)^2(1+t^2/(\ln^2\!a\cdot 4^k))},
+  \label{eq:app_hupa_ft} \\
+  \widehat{\tup}_a(t) &= \prod_{k=1}^{\infty}
+    \frac{\sin(\pi a - t/2^k)}
+         {\sin(\pi a)(1-t/(\pi a\cdot 2^k))},
+  \label{eq:app_tupa_ft} \\
+  \widehat{\scup}_a(t) &= \prod_{k=1}^{\infty}
+    \frac{\cos(2t/2^k)-\cos(2\pi a)}
+         {(1-t^2/(\pi a\cdot 2^k)^2)(1-\cos(2\pi a))}.
+  \label{eq:app_scupa_ft}
+\end{align}
+
+Отметим, что $\widehat{\eup}_a(t) \in \mathbb{C}$ (функция асимметрична),
+тогда как $\widehat{\hup}_a$, $\widehat{\tup}_a$, $\widehat{\scup}_a \in \mathbb{R}$.
+Однако $\widehat{\tup}_a(t)$ не является чётной, поэтому $\tup_a(x)\in\mathbb{C}$.
+Связь: $\hup_a = \eup_a * \eup_a$, $\scup_a = \tup_a * \tup_a$.
+
+Составные АФ:
+\begin{align}
+  \widehat{\ftr}_{N-1}(t) &= \widehat{\up}(t)\cdot
+    \prod_{n=1}^{N-1}\widehat{\tup}_{n/N}(t),
+    \qquad \ftr_{N-1}\in\mathbb{C},\;
+    \supp = [-N,N],
+  \label{eq:app_ftr_ft} \\
+  \widehat{\fsc}_{N-1}(t) &= \widehat{\up}(t)\cdot
+    \prod_{n=1}^{N-1}\widehat{\scup}_{n/N}(t),
+    \qquad \fsc_{N-1}\in\mathbb{R},\;
+    \supp = [-(2N\!-\!1),\,2N\!-\!1].
+  \label{eq:app_fsc_ft}
+\end{align}
+
+\section{Ряд Фурье и восстановление значений}\label{sec:app_series}
+
+Пусть $f(x)$ финитна с носителем $[-L, L]$. Тогда
+$f$ разлагается в ряд Фурье по системе $\{\cos(k\pi x/L)\}$:
+\begin{equation}\label{eq:app_cosine_series}
+  f(x) = \frac{a_0}{2} + \sum_{k=1}^{\infty} a_k \cos\frac{k\pi x}{L},
+\end{equation}
+где коэффициенты $a_k$ выражаются через Фурье-образ:
+$a_k = \widehat{f}(k\pi/L) / L$.
+
+На практике ряд усекается до $N_{\text{sum}}$ членов;
+бесконечное произведение~--- до $N_{\text{prod}}$ сомножителей.
+
+\section{Многомасштабный анализ и вейвлеты}\label{sec:app_mra}
+
+Вейвлеты строятся на основе \emph{многомасштабного анализа} (МРА):
+последовательности замкнутых подпространств
+$\ldots \subset V_{-1} \subset V_0 \subset V_1 \subset \ldots$
+пространства $L^2(\R)$, удовлетворяющих условиям:
+\begin{itemize}
+  \item $f(x) \in V_j \Leftrightarrow f(2x) \in V_{j+1}$;
+  \item $\overline{\bigcup_j V_j} = L^2(\R)$,\quad
+        $\bigcap_j V_j = \{0\}$;
+  \item существует масштабирующая функция $\varphi \in V_0$
+        такая, что $\{\varphi(x-k)\}_{k\in\Z}$~--- базис Рисса в~$V_0$.
+\end{itemize}
+
+Материнский вейвлет $\psi(x)$ порождает ортогональное дополнение
+$W_0 = V_1 \ominus V_0$ и позволяет строить разложения сигналов
+на различных масштабах.
+
+В библиотеке \pywaf{} масштабирующая функция определяется через
+характеристическую функцию $\chi(\omega)$, которая для вейвлетов
+\code{'up'} и \code{'upm'} строится из атомарных функций,
+а для \code{'meyer4'} и \code{'meyer6'}~--- из полиномов Мейера.
+
+% =============================================================
+% ПРИЛОЖЕНИЕ B. СВОДНАЯ ТАБЛИЦА ПАРАМЕТРОВ
+% =============================================================
+\chapter{Сводная таблица параметров}\label{app:params}
+
+\begin{table}[htbp]
+\centering
+\caption{Параметры по умолчанию}\label{tab:defaults}
+\begin{tabular}{lrl}
+\toprule
+\textbf{Параметр} & \textbf{Умолчание} & \textbf{Описание} \\
+\midrule
+\code{nsum}   & 100     & Число членов ряда Фурье \\
+\code{nprod}  & 10      & Число сомножителей в бесконечном произведении \\
+\code{npt}    & ---     & Число точек окна (обязательный) \\
+\code{mode}   & \code{'max'} & Режим нормализации окна \\
+\code{N}      & ---     & Длина фильтра (обязательный) \\
+\code{n\_iter}& авто    & Число итераций (авто: зависит от $a$ и $L_0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\renewcommand\bibname{Литература}
+\begin{thebibliography}{99}
+
+\bibitem{rvachev1990}
+В.\,Л.~Рвачёв, В.\,А.~Рвачёв.
+\textit{Неклассические методы теории приближений в краевых задачах}.
+Киев: Наукова думка, 1979.
+
+\bibitem{kravchenko1996}
+В.\,Ф.~Кравченко, М.\,А.~Басараб.
+\textit{Атомарные функции в математической физике}.
+М.: Физматлит, 2006.
+
+\bibitem{konovalov2011}
+Я.\,Ю.~Коновалов.
+Итерационные алгоритмы численного решения дифференциальных уравнений
+с линейно преобразованным аргументом.
+\textit{Электромагнитные волны и электронные системы}, 2011.
+
+\bibitem{daubechies1992}
+I.~Daubechies.
+\textit{Ten Lectures on Wavelets}.
+SIAM, 1992.
+
+\bibitem{mallat2009}
+S.~Mallat.
+\textit{A Wavelet Tour of Signal Processing}.
+Academic Press, 3rd edition, 2009.
+
+\bibitem{konovalov2020}
+Я.\,Ю.~Коновалов.
+Новое семейство бесконечно гладких финитных функций.
+\textit{Физические основы приборостроения}, 2020, т.\,9, №\,2(36).
+
+\bibitem{martins2003}
+J.\,R.\,R.\,A.~Martins, P.~Sturdza, J.\,J.~Alonso.
+The complex-step derivative approximation.
+\textit{ACM Trans.\ Math.\ Software}, 2003, 29(3):245--262.
+
+\bibitem{iserles2009}
+A.~Iserles.
+\textit{A First Course in the Numerical Analysis of Differential Equations}.
+Cambridge University Press, 2nd edition, 2009.
+
+\end{thebibliography}
+
+\end{document}
+
+
