@@ -750,6 +750,12 @@ class AtomicKernel:
     def scupa_deriv(cls, x, a=0.5, nsum=100, nprod=10):
         """ Fourier series of scup_a(x) 1st derivative.
 
+        Note: carries the factor mlt**2 (mlt=0.5) from differentiating
+        scup_a(x) = mlt*[1/2 + sum_n c_n cos(pi*mlt*n*x)] — one mlt from the
+        outer scaling, one from the chain rule (same fix as ha_deriv). The
+        previous version omitted mlt**2 and was too large by 1/mlt**2 = 4.
+        Verified against finite differences (scripts/levicivita_af.py).
+
         :param x: real scalar or array
         :param a: real scalar, a>0, a not integer
         :param nsum: integer scalar, nsum=100 by default
@@ -764,7 +770,7 @@ class AtomicKernel:
         x = np.atleast_1d(x)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_scupa(mlt * np.pi * idx, a, nprod)
-        out = -np.pi * np.sum(
+        out = -np.pi * mlt ** 2 * np.sum(
             idx * coeff * np.sin(np.pi * np.multiply.outer(mlt * x, idx)),
             axis=1)
         return np.where(np.abs(x) <= 2.0, out, 0.0)
