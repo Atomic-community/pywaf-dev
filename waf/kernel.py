@@ -270,7 +270,7 @@ class AtomicKernel:
         mlt = 2./(n+2)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_fupn(mlt*np.pi*idx, n,  nprod)
-        out = -np.pi*np.sum(idx*coeff*np.sin(mlt*np.pi *
+        out = -np.pi * mlt**2 * np.sum(idx*coeff*np.sin(mlt*np.pi *
                             np.multiply.outer(x, idx)), axis=1)
         return np.where(np.abs(x) <= 1./mlt, out, .0)
 
@@ -329,7 +329,7 @@ class AtomicKernel:
         x = np.where(np.abs(x) <= 1./mlt, x, 1./mlt)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_chan(mlt*np.pi*idx, a, n, nprod)
-        out = -np.pi*np.sum(idx*coeff*np.sin(np.pi *
+        out = -np.pi * mlt**2 * np.sum(idx*coeff*np.sin(np.pi *
                             np.multiply.outer(mlt*x, idx)), axis=1)
         return np.where(np.abs(x) <= 1./mlt, out, .0)
 
@@ -392,7 +392,7 @@ class AtomicKernel:
         x = np.where(np.abs(x) <= 1./mlt, x, 1./mlt)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_fipan(mlt*np.pi*idx, a, n,  nprod)
-        out = -np.pi*np.sum(idx*coeff*np.sin(np.pi *
+        out = -np.pi * mlt**2 * np.sum(idx*coeff*np.sin(np.pi *
                             np.multiply.outer(mlt*x, idx)), axis=1)
         return np.where(np.abs(x) <= 1./mlt, out, .0)
 
@@ -453,7 +453,7 @@ class AtomicKernel:
         x = np.where(np.abs(x) <= 1./mlt, x, 1./mlt)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_fpmn(mlt*np.pi*idx, m, n, nprod)
-        out = -np.pi*np.sum(idx*coeff*np.sin(np.pi *
+        out = -np.pi * mlt**2 * np.sum(idx*coeff*np.sin(np.pi *
                             np.multiply.outer(mlt*x, idx)), axis=1)
         return np.where(np.abs(x) <= 1./mlt, out, .0)
 
@@ -601,7 +601,7 @@ class AtomicKernel:
         x = np.atleast_1d(x)
         idx = np.linspace(1, nsum, nsum)
         coeff = cls.ft_hupa(mlt * np.pi * idx, a, nprod)
-        out = -np.pi * np.sum(
+        out = -np.pi * mlt ** 2 * np.sum(
             idx * coeff * np.sin(np.pi * np.multiply.outer(mlt * x, idx)),
             axis=1)
         return np.where(np.abs(x) <= 2.0, out, 0.0)
