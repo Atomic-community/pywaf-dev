@@ -542,7 +542,8 @@ class AtomicKernel:
     def ft_hupa(cls, t, a=2.0, nprod=10):
         """ Fourier transform of exponential atomic function hup_a(x).
 
-        Real-valued (symmetric function). hup_a = eup_a * eup_a.
+        Complex-valued (asymmetric function): hup_a = eup_a * eup_a,
+        so its Fourier transform equals (ft_eupa)^2.
 
         :param t: real scalar or array
         :param a: real scalar, a>0, a!=1
@@ -552,14 +553,8 @@ class AtomicKernel:
             raise Exception('nprod must be greater than 0')
 
         t = np.atleast_1d(np.asarray(t, dtype=float))
-        lna2 = np.log(a) ** 2
-        a1 = a ** 2 + 1
-        a2 = (a - 1) ** 2
-        # Product from k=0 to nprod-1 (MATLAB convention)
-        p = np.power.outer(2, np.linspace(0, nprod - 1, nprod))  # 2^k
-        cos_part = a1 - 2 * a * np.cos(np.divide.outer(t, p))
-        denom_part = a2 * (1 + np.divide.outer(t ** 2, lna2 * p ** 2))
-        return np.prod(cos_part / denom_part, axis=1)
+        # hup_a = eup_a * eup_a  =>  FT is the square of the (complex) FT of eup_a.
+        return cls.ft_eupa(t, a, nprod) ** 2
 
     @classmethod
     def hupa(cls, x, a=2.0, nsum=100, nprod=10):
@@ -578,9 +573,11 @@ class AtomicKernel:
         mlt = 0.5
         x = np.atleast_1d(x)
         idx = np.linspace(1, nsum, nsum)
-        coeff = cls.ft_hupa(mlt * np.pi * idx, a, nprod)
-        out = mlt * (0.5 + np.sum(
-            coeff * np.cos(np.pi * np.multiply.outer(mlt * x, idx)), axis=1))
+        coeff = cls.ft_hupa(mlt * np.pi * idx, a, nprod)  # complex (asymmetric)
+        ang = np.pi * np.multiply.outer(mlt * x, idx)
+        cos_terms = np.real(coeff) * np.cos(ang)
+        sin_terms = np.imag(coeff) * np.sin(ang)
+        out = mlt * (0.5 + np.sum(cos_terms - sin_terms, axis=1))
         return np.where(np.abs(x) <= 2.0, out, 0.0)
 
     @classmethod
@@ -600,9 +597,10 @@ class AtomicKernel:
         mlt = 0.5
         x = np.atleast_1d(x)
         idx = np.linspace(1, nsum, nsum)
-        coeff = cls.ft_hupa(mlt * np.pi * idx, a, nprod)
+        coeff = cls.ft_hupa(mlt * np.pi * idx, a, nprod)  # complex (asymmetric)
+        ang = np.pi * np.multiply.outer(mlt * x, idx)
         out = -np.pi * mlt ** 2 * np.sum(
-            idx * coeff * np.sin(np.pi * np.multiply.outer(mlt * x, idx)),
+            idx * (np.real(coeff) * np.sin(ang) + np.imag(coeff) * np.cos(ang)),
             axis=1)
         return np.where(np.abs(x) <= 2.0, out, 0.0)
 

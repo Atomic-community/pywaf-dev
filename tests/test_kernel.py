@@ -1,0 +1,43 @@
+"""Регрессионные тесты ядра АФ (lock). Запуск: pytest tests/."""
+import numpy as np
+from waf import AtomicKernel as AK
+from waf import iterative as IT
+from waf import verify as V
+
+
+def test_hupa_kernel_matches_iter():
+    """hup_a = eup_a*eup_a: спектральная (kernel) и итеративная реализации совпадают."""
+    d = V.verify_kernel_vs_iter(
+        lambda x: AK.hupa(x, a=2.0), lambda x: IT.hupa(x, a=2.0), (-2, 2))[0]
+    assert d < 1e-3, f"hupa kernel vs iter mismatch: {d}"
+
+
+def test_hupa_deriv_fd():
+    x = np.linspace(-1.8, 1.8, 50)
+    h = 1e-6
+    fd = (AK.hupa(x + h, a=2.0) - AK.hupa(x - h, a=2.0)) / (2 * h)
+    an = np.real(AK.hupa_deriv(x, a=2.0))
+    assert np.max(np.abs(an - fd)) < 1e-6
+
+
+def test_kernel_vs_iter_families():
+    cases = [
+        (lambda x: AK.up(x), lambda x: IT.up(x), (-1, 1)),
+        (lambda x: AK.upm(x, m=2), lambda x: IT.upm(x, m=2), (-1, 1)),
+        (lambda x: AK.fupn(x, n=1), lambda x: IT.fupn(x, n=1), (-1.5, 1.5)),
+        (lambda x: AK.eupa(x, a=2.0), lambda x: IT.eupa(x, a=2.0), (-1, 1)),
+        (lambda x: AK.hupa(x, a=2.0), lambda x: IT.hupa(x, a=2.0), (-2, 2)),
+    ]
+    for kf, itf, sup in cases:
+        assert V.verify_kernel_vs_iter(kf, itf, sup)[0] < 1e-3
+
+
+def test_normalization():
+    cases = [
+        (lambda x: AK.up(x), (-1, 1)),
+        (lambda x: AK.hupa(x, a=2.0), (-2, 2)),
+        (lambda x: AK.scupa(x, a=0.5), (-2, 2)),
+        (lambda x: AK.fupn(x, n=1), (-1.5, 1.5)),
+    ]
+    for f, sup in cases:
+        assert V.verify_normalization(f, sup)[0] < 1e-2
