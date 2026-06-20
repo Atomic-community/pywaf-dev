@@ -32,6 +32,24 @@ def test_kernel_vs_iter_families():
         assert V.verify_kernel_vs_iter(kf, itf, sup)[0] < 1e-3
 
 
+def test_kk_kernel_reconstruction():
+    """Ядро КК восстанавливает финитно-спектральный (передискретиз.) сигнал точно."""
+    B = np.pi / 2
+    cc = {-2: 1.0, 1: 0.7, 3: -0.5}
+    f = lambda t: sum(c * np.sinc(B / np.pi * (t - k)) for k, c in cc.items())
+    t = np.linspace(-6, 6, 1000)
+    ft = f(t)
+    nodes = np.arange(-20, 21)
+    rec = sum(v * AK.kk_kernel(t - n, k=6) for n, v in zip(nodes, f(nodes)))
+    assert np.max(np.abs(rec - ft)[(t > -5) & (t < 5)]) < 5e-3
+
+
+def test_kk_kernel_center():
+    """K_k(0) = (2k+1)/(2(k+1)) (ft_up(0)=1, ядро Дирихле = 2k+1)."""
+    k = 4
+    assert abs(float(AK.kk_kernel(0.0, k=k)[0]) - (2 * k + 1) / (2 * (k + 1))) < 1e-9
+
+
 def test_normalization():
     cases = [
         (lambda x: AK.up(x), (-1, 1)),

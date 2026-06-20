@@ -60,6 +60,28 @@ class AtomicKernel:
         return np.where(np.abs(x) <= 1., out, 0.)
 
     @classmethod
+    def kk_kernel(cls, tau, k=3, nprod=12):
+        """ Ядро обобщённого ряда отсчётов Кравченко--Котельникова (РиЭ 2013, ф. (1)).
+
+        Восстановление сигнала с финитным спектром по отсчётам f_n = f(n*dt):
+            f(t) = sum_n f(n*dt) * kk_kernel((t - n*dt)/dt, k).
+        Ядро = ft_up(pi*tau/(k+1)) * D_k(pi*tau/(k+1)) / (2(k+1)),
+        где D_k(phi) = 1 + 2 sum_{l=1}^k cos(l*phi) — ядро Дирихле.
+        Быстрое затухание ft_up даёт более локализованное ядро, чем sinc.
+
+        :param tau: нормированный аргумент (t - n*dt)/dt, скаляр или массив
+        :param k: integer >= 1, число членов внутренней суммы
+        :param nprod: integer, для ft_up
+        """
+        if k < 1:
+            raise Exception('k must be >= 1')
+        tau = np.atleast_1d(np.asarray(tau, dtype=float))
+        phi = np.pi * tau / (k + 1)
+        ell = np.arange(1, k + 1)
+        dirichlet = 1.0 + 2.0 * np.sum(np.cos(np.multiply.outer(phi, ell)), axis=1)
+        return cls.ft_up(phi, nprod) * dirichlet / (2.0 * (k + 1))
+
+    @classmethod
     def ft_upm(cls, t, m=1, nprod=10):
         """ Fourier transform of atomic function \mathrm{up}_m{(x)}
 
