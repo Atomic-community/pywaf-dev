@@ -82,6 +82,38 @@ class AtomicKernel:
         return cls.ft_up(phi, nprod) * dirichlet / (2.0 * (k + 1))
 
     @classmethod
+    def complex_wavelet(cls, x, eta, window=None, support=(-1.0, 1.0),
+                        n_int=8001):
+        r""" Комплексный (аналитический) вейвлет Кравченко (WA-системы, ч. II, ф. 44-45).
+
+        Аналог вейвлета Морле на атомарной функции:
+            psi(x) = w(x) * (exp(i*eta*x) - A(eta)),   A(eta) = \int w(x) exp(i*eta*x) dx,
+        где w — финитное нормированное окно (\int w = 1, по умолчанию up на [-1,1]),
+        eta — частота модуляции. Вычитание A(eta) обеспечивает ТОЧНОЕ нулевое
+        среднее (условие допустимости) \int psi = 0 при ЛЮБОМ eta — в отличие от
+        вейвлета Морле, у которого среднее лишь асимптотически мало (~exp(-eta^2/2)).
+
+        Спектр: \hat psi(omega) = \hat w(omega - eta) - A(eta) \hat w(omega),
+        откуда \hat psi(0) = A(eta)(1 - \hat w(0)) = 0 (т.к. \hat w(0)=\int w=1).
+        Для чётного w величина A(eta) вещественна.
+
+        :param x: вещественный скаляр или массив
+        :param eta: частота модуляции (скаляр)
+        :param window: callable w(x) (по умолчанию AtomicKernel.up)
+        :param support: носитель окна (a, b) для квадратуры A(eta)
+        :param n_int: число узлов квадратуры (трапеции) для A(eta)
+        :return: комплексный массив psi(x)
+        """
+        if window is None:
+            window = cls.up
+        xg = np.linspace(support[0], support[1], int(n_int))
+        wg = np.asarray(window(xg), dtype=float).ravel()
+        A = np.trapezoid(wg * np.exp(1j * eta * xg), xg)
+        x = np.atleast_1d(np.asarray(x, dtype=float))
+        wx = np.asarray(window(x), dtype=float).ravel()
+        return wx * (np.exp(1j * eta * x) - A)
+
+    @classmethod
     def ft_upm(cls, t, m=1, nprod=10):
         """ Fourier transform of atomic function \mathrm{up}_m{(x)}
 

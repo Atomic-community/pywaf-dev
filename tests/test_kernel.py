@@ -50,6 +50,30 @@ def test_kk_kernel_center():
     assert abs(float(AK.kk_kernel(0.0, k=k)[0]) - (2 * k + 1) / (2 * (k + 1))) < 1e-9
 
 
+def test_complex_wavelet_zero_mean():
+    """Комплексный вейвлет Кравченко: точное нулевое среднее при ЛЮБОМ eta."""
+    xg = np.linspace(-1, 1, 40001)
+    for eta in (1.0, 3.0, 5.0, 8.0, 12.0):
+        psi = AK.complex_wavelet(xg, eta)
+        assert abs(np.trapezoid(psi, xg)) < 1e-9, f"eta={eta}"
+
+
+def test_complex_wavelet_needs_subtraction():
+    """Без вычитания A(eta) среднее НЕ нулевое (контроль конструкции)."""
+    xg = np.linspace(-1, 1, 40001)
+    wg = np.asarray(AK.up(xg)).ravel()
+    raw = wg * np.exp(1j * 2.0 * xg)  # без -A(eta)
+    assert abs(np.trapezoid(raw, xg)) > 1e-2
+
+
+def test_complex_wavelet_real_part_even():
+    """Для чётного окна Re psi чётна, Im psi нечётна (A(eta) вещественна)."""
+    x = np.linspace(-1, 1, 401)
+    psi = AK.complex_wavelet(x, 4.0)
+    assert np.max(np.abs(psi.real - psi.real[::-1])) < 1e-9
+    assert np.max(np.abs(psi.imag + psi.imag[::-1])) < 1e-9
+
+
 def test_normalization():
     cases = [
         (lambda x: AK.up(x), (-1, 1)),
