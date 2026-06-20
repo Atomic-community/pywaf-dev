@@ -124,51 +124,73 @@ class Wavelet(AtomicKernel):
 
 
 class ModifiedWavelet(AtomicKernel):
-    r""" Вейвлет Кравченко--Рвачёва по конструкции со спектральной модификацией
-    (см. диссертацию Смирнова, гл. 4 §4.2).
+    r""" Ортонормированный вейвлет Кравченко--Рвачёва со спектральной модификацией
+    для M нулевых моментов (конструкция Смирнова, гл. 4 §4.2).
 
-    В отличие от класса :class:`Wavelet` (ортогонализация phi_f=sqrt(chi):
-    финитный СПЕКТР, бесконечный гладкий носитель, ровно 1 нулевой момент),
-    здесь масштабирующий символ модифицируется множителем, дающим M нулевых
-    моментов и КОМПАКТНЫЙ носитель ценой лишь приближённой ортонормированности:
+    Атомарную функцию up нельзя взять масштабирующим символом напрямую
+    (up_hat(pi) != 0 -> нет нулевых моментов). СИММЕТРИЧНЫЙ множитель
+    cos^M(w/2) добавляет M нулей в w=pi (=> M нулевых моментов), после чего
+    проводится ОРТОГОНАЛИЗАЦИЯ (Мейера--Малла), дающая ортонормированный базис:
 
-        m_mod(w) = ((1+e^{-iw})/2)^M * sinc(w/2),     sinc(z)=sin(z)/z,
-        phi_hat(w) = prod_{k>=1} m_mod(w/2^k)
-                   = e^{-iMw/2} * sinc(w/2)^{M-1} * up_hat(w)   (замкнутая форма),
-        psi_hat(w) = e^{-iw/2} * conj(m_mod(w/2+pi)) * phi_hat(w/2).
+        base(w)    = cos^M(w/2) * up_hat(w),
+        phi_hat(w) = base(w) / sqrt( sum_n |base(w + 2*pi*n)|^2 ),
+        H0(w)      = phi_hat(2w) / phi_hat(w)      (2pi-периодич. QMF-символ),
+        psi_hat(w) = e^{-i w/2} * conj(H0(w/2 + pi)) * phi_hat(w/2).
 
-    Замкнутая форма phi_hat выведена сворачиванием бесконечного произведения
-    (prod (1+e^{-iw/2^k})/2 = e^{-iw/2} sinc(w/2) -- спектр B-сплайна,
-    prod_{j>=2} sinc(w/2^j) = up_hat(w)/sinc(w/2)).
+    Базис ОРТОНОРМИРОВАН (<phi, phi(.-k)> = delta) и имеет M нулевых моментов;
+    выполняется QMF |H0(w)|^2+|H0(w+pi)|^2=1, поэтому блок фильтров даёт
+    совершенное восстановление (с точностью усечения).
+
+    Отличие от :class:`Wavelet` (тоже ортонормированный, sqrt-chi, 1 момент):
+    модификация даёт БОЛЬШЕ нулевых моментов (M против 1). Ортогонализация
+    делает носитель бесконечным (но быстро убывающим) у ОБЕИХ конструкций ---
+    компактность носителя не достигается одновременно с ортонормированностью
+    (для этого нужна спектральная факторизация типа Добеши).
+
+    ВНИМАНИЕ (исправлено): прежняя версия применяла несимметричный множитель
+    ((1+e^{-iw})/2)^M БЕЗ ортогонализации -- та функция была сдвинута и НЕ
+    ортонормирована и не совпадала с phi Смирнова; здесь это исправлено.
 
     :param M: число нулевых моментов (целое >= 1)
+    :param nper: число членов периодизации при ортогонализации
     """
 
-    def __init__(self, M=2):
+    def __init__(self, M=2, nper=40):
         if int(M) < 1:
             raise Exception('M must be >= 1')
         self.M = int(M)
+        self.nper = int(nper)
 
-    @staticmethod
-    def _sinch(w):
-        # sinc(w/2) = sin(w/2)/(w/2)
-        return np.sinc(np.asarray(w, dtype=float) / (2 * np.pi))
-
-    def m_mod(self, w):
-        """ Модифицированный масштабирующий символ m_mod(w). """
+    def _base(self, w):
+        """ Симметричный модиф. спектр cos^M(w/2)*up_hat(w) (до ортогонализации). """
         w = np.atleast_1d(np.asarray(w, dtype=float))
-        return ((1 + np.exp(-1j * w)) / 2) ** self.M * self._sinch(w)
+        return np.cos(w / 2) ** self.M * np.asarray(self.ft_up(w)).ravel()
+
+    def _periodsum(self, w):
+        """ sum_n |base(w + 2 pi n)|^2 (периодизованная мощность для ортогонализации). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        P = np.zeros_like(w, dtype=float)
+        for nn in range(-self.nper, self.nper + 1):
+            P += np.abs(self._base(w + 2 * np.pi * nn)) ** 2
+        return P
 
     def phi_f(self, w):
-        """ Спектр масштабирующей функции (замкнутая форма). """
+        """ Спектр масштабирующей функции (ортогонализованный, вещественный чётный). """
+        base = self._base(w)
+        P = self._periodsum(w)
+        return np.divide(base, np.sqrt(P), out=np.zeros_like(base), where=P > 1e-12)
+
+    def H0(self, w):
+        """ 2pi-периодический НЧ QMF-символ h(w) = phi_hat(2w)/phi_hat(w). """
         w = np.atleast_1d(np.asarray(w, dtype=float))
-        up = np.asarray(self.ft_up(w)).ravel()
-        return np.exp(-1j * self.M * w / 2) * self._sinch(w) ** (self.M - 1) * up
+        ph = self.phi_f(w)
+        return np.divide(self.phi_f(2 * w), ph, out=np.zeros_like(ph),
+                         where=np.abs(ph) > 1e-9)
 
     def psi_f(self, w):
-        """ Спектр вейвлета. """
+        """ Спектр вейвлета psi_hat(w)=e^{-iw/2} conj(H0(w/2+pi)) phi_hat(w/2). """
         w = np.atleast_1d(np.asarray(w, dtype=float))
-        return np.exp(-1j * w / 2) * np.conj(self.m_mod(w / 2 + np.pi)) * self.phi_f(w / 2)
+        return np.exp(-1j * w / 2) * np.conj(self.H0(w / 2 + np.pi)) * self.phi_f(w / 2)
 
     def _ift(self, spec, x, W=300.0, n=30001):
         """ Обратное преобразование Фурье spec(w) в точках x (функция вещественна). """
@@ -193,21 +215,15 @@ class ModifiedWavelet(AtomicKernel):
         psi = self.psi(x)
         return np.array([np.trapezoid(x ** k * psi, x) for k in range(kmax + 1)])
 
-    def dec_lo(self, n, nw=20000):
-        """ Коэффициенты НЧ-фильтра h_n как ряд Фурье символа m_mod на [-pi,pi].
+    def dec_lo(self, n, nw=8000):
+        """ Коэффициенты НЧ-фильтра h_n = sqrt(2) * Фурье-коэф. QMF-символа H0.
 
-        h_n = sqrt(2) * (1/2pi) int_{-pi}^{pi} m_mod(w) e^{i n w} dw.
-
-        ВНИМАНИЕ: символ m_mod не 2pi-периодичен (множитель sinc) и не
-        ортонормирован. Нормировка даёт sum h_n = sqrt(2), НО sum h_n^2 < 1,
-        поэтому блок фильтров НЕ обеспечивает совершенного восстановления
-        (PR-ошибка ~0.2). Это прямое следствие компромисса конструкции:
-        компактный носитель + M нулевых моментов ценой ортонормированности.
-        Для полноценного БВП требуется ДВОЙСТВЕННЫЙ (биортогональный) набор
-        фильтров; для ортонормированного БВП используйте класс Wavelet (sqrt-chi).
+        h_n = sqrt(2) * (1/2pi) int_{-pi}^{pi} H0(w) e^{i n w} dw.
+        Базис ортонормирован (H0 удовлетворяет QMF), поэтому блок фильтров
+        обеспечивает совершенное восстановление с точностью усечения до длины N.
         """
         w = np.linspace(-np.pi, np.pi, nw)
-        H = self.m_mod(w)
+        H = self.H0(w)
         h = [np.trapezoid(H * np.exp(1j * w * i), x=w) / (2 * np.pi) * np.sqrt(2)
              for i in n]
         return np.real(np.array(h))

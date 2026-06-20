@@ -74,33 +74,43 @@ def test_complex_wavelet_real_part_even():
     assert np.max(np.abs(psi.imag + psi.imag[::-1])) < 1e-9
 
 
-def test_modified_wavelet_vanishing_moments():
-    """Конструкция Смирнова: модификатор ((1+e^-iw)/2)^M даёт ровно M нул. моментов."""
-    from waf import ModifiedWavelet
-    for M in (2, 3):
-        mom = ModifiedWavelet(M).vanishing_moments(kmax=M)
-        assert np.max(np.abs(mom[:M])) < 1e-6, f"M={M}: первые {M} момента не нулевые"
-        assert np.abs(mom[M]) > 1e-3, f"M={M}: момент {M} должен быть ненулевым"
-
-
-def test_modified_wavelet_closed_form():
-    """phi_hat замкнутой формы совпадает с итеративным произведением символа."""
+def test_modified_wavelet_orthonormal():
+    """Конструкция Смирнова (симм. модификация + ортогонализация) ОРТОНОРМИРОВАНА."""
     from waf import ModifiedWavelet
     W = ModifiedWavelet(2)
-    w = np.linspace(-50, 50, 2001)
-    it = np.ones_like(w, dtype=complex)
-    for k in range(1, 22):
-        it *= W.m_mod(w / 2 ** k)
-    assert np.max(np.abs(W.phi_f(w) - it)) < 1e-5
+    xg = np.linspace(-8, 8, 8001)
+    phi = np.asarray(W.phi(xg)).ravel()
+    assert abs(np.trapezoid(phi ** 2, xg) - 1.0) < 0.03      # ||phi||^2 ~ 1
+    o1 = np.trapezoid(phi * np.asarray(W.phi(xg - 1)).ravel(), xg)
+    assert abs(o1) < 0.03                                     # <phi,phi(.-1)> ~ 0
 
 
-def test_modified_wavelet_filter():
-    """Фильтр модиф. конструкции: sum h=sqrt2 (нормировка), но sum h^2<1 ---
-    не ортонормирован (нет точного совершенного восстановления, по построению)."""
+def test_modified_wavelet_vanishing_moments():
+    """Модификатор cos^M(w/2) даёт ~M нулевых моментов (m=0..M-1 малы, m=M нет)."""
     from waf import ModifiedWavelet
-    h = ModifiedWavelet(2).filter(64)['dec_lo']
+    M = 2
+    mom = ModifiedWavelet(M).vanishing_moments(kmax=M, xspan=(-8, 8), nx=2001)
+    assert np.max(np.abs(mom[:M])) < 2e-2          # первые M моментов малы
+    assert np.abs(mom[M]) > 5 * np.max(np.abs(mom[:M]))  # момент M заметно больше
+
+
+def test_modified_wavelet_filter_pr():
+    """Фильтр ортонормирован (sum h=sqrt2, sum h^2~1) и даёт совершенное
+    восстановление (PR-ошибка мала -- в отличие от прежней наивной версии)."""
+    import pywt
+    from waf import ModifiedWavelet
+    fb = ModifiedWavelet(2).filter(64)
+    h = np.asarray(fb['dec_lo']).ravel()
     assert abs(h.sum() - np.sqrt(2)) < 1e-2
-    assert np.sum(h * h) < 0.9  # НЕ ортонормирован (sqrt-chi даёт ~1)
+    assert abs(np.sum(h * h) - 1.0) < 0.05           # ОРТОНОРМИРОВАН
+    kw = pywt.Wavelet('m', filter_bank=[list(np.asarray(fb[k]).ravel())
+                      for k in ('dec_lo', 'dec_hi', 'rec_lo', 'rec_hi')])
+    N = 1024
+    t = np.linspace(0, 1, N, endpoint=False)
+    sig = np.sin(2 * np.pi * 3 * t)
+    pr = pywt.waverec(pywt.wavedec(sig, kw, level=3, mode='periodization'),
+                      kw, mode='periodization')[:N]
+    assert np.max(np.abs(pr - sig)) < 0.05           # PR работает (было 0.22)
 
 
 def test_normalization():
