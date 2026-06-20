@@ -94,6 +94,15 @@ def test_modified_wavelet_closed_form():
     assert np.max(np.abs(W.phi_f(w) - it)) < 1e-5
 
 
+def test_modified_wavelet_filter():
+    """Фильтр модиф. конструкции: sum h=sqrt2 (нормировка), но sum h^2<1 ---
+    не ортонормирован (нет точного совершенного восстановления, по построению)."""
+    from waf import ModifiedWavelet
+    h = ModifiedWavelet(2).filter(64)['dec_lo']
+    assert abs(h.sum() - np.sqrt(2)) < 1e-2
+    assert np.sum(h * h) < 0.9  # НЕ ортонормирован (sqrt-chi даёт ~1)
+
+
 def test_normalization():
     cases = [
         (lambda x: AK.up(x), (-1, 1)),

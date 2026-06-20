@@ -192,3 +192,40 @@ class ModifiedWavelet(AtomicKernel):
         x = np.linspace(xspan[0], xspan[1], nx)
         psi = self.psi(x)
         return np.array([np.trapezoid(x ** k * psi, x) for k in range(kmax + 1)])
+
+    def dec_lo(self, n, nw=20000):
+        """ Коэффициенты НЧ-фильтра h_n как ряд Фурье символа m_mod на [-pi,pi].
+
+        h_n = sqrt(2) * (1/2pi) int_{-pi}^{pi} m_mod(w) e^{i n w} dw.
+
+        ВНИМАНИЕ: символ m_mod не 2pi-периодичен (множитель sinc) и не
+        ортонормирован. Нормировка даёт sum h_n = sqrt(2), НО sum h_n^2 < 1,
+        поэтому блок фильтров НЕ обеспечивает совершенного восстановления
+        (PR-ошибка ~0.2). Это прямое следствие компромисса конструкции:
+        компактный носитель + M нулевых моментов ценой ортонормированности.
+        Для полноценного БВП требуется ДВОЙСТВЕННЫЙ (биортогональный) набор
+        фильтров; для ортонормированного БВП используйте класс Wavelet (sqrt-chi).
+        """
+        w = np.linspace(-np.pi, np.pi, nw)
+        H = self.m_mod(w)
+        h = [np.trapezoid(H * np.exp(1j * w * i), x=w) / (2 * np.pi) * np.sqrt(2)
+             for i in n]
+        return np.real(np.array(h))
+
+    def rec_lo(self, dec_lo):
+        return np.conj(dec_lo[::-1])
+
+    def dec_hi(self, dec_lo, n, N):
+        coef = np.power(-np.ones(N), n)
+        return coef * dec_lo[::-1]
+
+    def rec_hi(self, dec_lo, n, N):
+        coef = np.power(-np.ones(N), n + 1)
+        return coef * dec_lo
+
+    def filter(self, N):
+        """ Блок фильтров {dec_lo, dec_hi, rec_lo, rec_hi} длины N (для pywt). """
+        n = np.arange(-N // 2, N // 2)
+        dlo = self.dec_lo(n)
+        return {'dec_lo': dlo, 'dec_hi': self.dec_hi(dlo, n, N),
+                'rec_lo': self.rec_lo(dlo), 'rec_hi': self.rec_hi(dlo, n, N)}
