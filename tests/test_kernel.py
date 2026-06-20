@@ -74,43 +74,18 @@ def test_complex_wavelet_real_part_even():
     assert np.max(np.abs(psi.imag + psi.imag[::-1])) < 1e-9
 
 
-def test_modified_wavelet_orthonormal():
-    """Конструкция Смирнова (симм. модификация + ортогонализация) ОРТОНОРМИРОВАНА."""
-    from waf import ModifiedWavelet
-    W = ModifiedWavelet(2)
-    xg = np.linspace(-8, 8, 8001)
-    phi = np.asarray(W.phi(xg)).ravel()
-    assert abs(np.trapezoid(phi ** 2, xg) - 1.0) < 0.03      # ||phi||^2 ~ 1
-    o1 = np.trapezoid(phi * np.asarray(W.phi(xg - 1)).ravel(), xg)
-    assert abs(o1) < 0.03                                     # <phi,phi(.-1)> ~ 0
-
-
-def test_modified_wavelet_vanishing_moments():
-    """Модификатор cos^M(w/2) даёт ~M нулевых моментов (m=0..M-1 малы, m=M нет)."""
-    from waf import ModifiedWavelet
+def test_modified_orthogonalization_collapses_to_sqrt_chi():
+    """Спектральная модификация cos^M(w/2) СОКРАЩАЕТСЯ при ортогонализации:
+    cos^M(w/2)*up_hat / sqrt(sum_n |cos^M((w+2pi n)/2) up_hat(w+2pi n)|^2)
+    = up_hat / sqrt(sum_n |up_hat(w+2pi n)|^2)  (=sqrt-chi, не зависит от M).
+    Поэтому ортонормированного вейвлета с >1 нул. моментом так не получить."""
     M = 2
-    mom = ModifiedWavelet(M).vanishing_moments(kmax=M, xspan=(-8, 8), nx=2001)
-    assert np.max(np.abs(mom[:M])) < 2e-2          # первые M моментов малы
-    assert np.abs(mom[M]) > 5 * np.max(np.abs(mom[:M]))  # момент M заметно больше
-
-
-def test_modified_wavelet_filter_pr():
-    """Фильтр ортонормирован (sum h=sqrt2, sum h^2~1) и даёт совершенное
-    восстановление (PR-ошибка мала -- в отличие от прежней наивной версии)."""
-    import pywt
-    from waf import ModifiedWavelet
-    fb = ModifiedWavelet(2).filter(64)
-    h = np.asarray(fb['dec_lo']).ravel()
-    assert abs(h.sum() - np.sqrt(2)) < 1e-2
-    assert abs(np.sum(h * h) - 1.0) < 0.05           # ОРТОНОРМИРОВАН
-    kw = pywt.Wavelet('m', filter_bank=[list(np.asarray(fb[k]).ravel())
-                      for k in ('dec_lo', 'dec_hi', 'rec_lo', 'rec_hi')])
-    N = 1024
-    t = np.linspace(0, 1, N, endpoint=False)
-    sig = np.sin(2 * np.pi * 3 * t)
-    pr = pywt.waverec(pywt.wavedec(sig, kw, level=3, mode='periodization'),
-                      kw, mode='periodization')[:N]
-    assert np.max(np.abs(pr - sig)) < 0.05           # PR работает (было 0.22)
+    w = np.linspace(-3, 3, 41)
+    up = lambda ww: np.asarray(AK.ft_up(ww)).ravel()
+    base = lambda ww: np.cos(ww / 2) ** M * up(ww)
+    P = sum(np.abs(base(w + 2 * np.pi * n)) ** 2 for n in range(-60, 61))
+    U = sum(np.abs(up(w + 2 * np.pi * n)) ** 2 for n in range(-60, 61))
+    assert np.max(np.abs(base(w) / np.sqrt(P) - up(w) / np.sqrt(U))) < 1e-12
 
 
 def test_normalization():
