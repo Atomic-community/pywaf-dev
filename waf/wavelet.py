@@ -121,3 +121,74 @@ class Wavelet(AtomicKernel):
         for item in x:
             phi.append(np.trapz(C*np.cos(w*item), x=w))
         return np.array(phi)/np.pi
+
+
+class ModifiedWavelet(AtomicKernel):
+    r""" Вейвлет Кравченко--Рвачёва по конструкции со спектральной модификацией
+    (см. диссертацию Смирнова, гл. 4 §4.2).
+
+    В отличие от класса :class:`Wavelet` (ортогонализация phi_f=sqrt(chi):
+    финитный СПЕКТР, бесконечный гладкий носитель, ровно 1 нулевой момент),
+    здесь масштабирующий символ модифицируется множителем, дающим M нулевых
+    моментов и КОМПАКТНЫЙ носитель ценой лишь приближённой ортонормированности:
+
+        m_mod(w) = ((1+e^{-iw})/2)^M * sinc(w/2),     sinc(z)=sin(z)/z,
+        phi_hat(w) = prod_{k>=1} m_mod(w/2^k)
+                   = e^{-iMw/2} * sinc(w/2)^{M-1} * up_hat(w)   (замкнутая форма),
+        psi_hat(w) = e^{-iw/2} * conj(m_mod(w/2+pi)) * phi_hat(w/2).
+
+    Замкнутая форма phi_hat выведена сворачиванием бесконечного произведения
+    (prod (1+e^{-iw/2^k})/2 = e^{-iw/2} sinc(w/2) -- спектр B-сплайна,
+    prod_{j>=2} sinc(w/2^j) = up_hat(w)/sinc(w/2)).
+
+    :param M: число нулевых моментов (целое >= 1)
+    """
+
+    def __init__(self, M=2):
+        if int(M) < 1:
+            raise Exception('M must be >= 1')
+        self.M = int(M)
+
+    @staticmethod
+    def _sinch(w):
+        # sinc(w/2) = sin(w/2)/(w/2)
+        return np.sinc(np.asarray(w, dtype=float) / (2 * np.pi))
+
+    def m_mod(self, w):
+        """ Модифицированный масштабирующий символ m_mod(w). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        return ((1 + np.exp(-1j * w)) / 2) ** self.M * self._sinch(w)
+
+    def phi_f(self, w):
+        """ Спектр масштабирующей функции (замкнутая форма). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        up = np.asarray(self.ft_up(w)).ravel()
+        return np.exp(-1j * self.M * w / 2) * self._sinch(w) ** (self.M - 1) * up
+
+    def psi_f(self, w):
+        """ Спектр вейвлета. """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        return np.exp(-1j * w / 2) * np.conj(self.m_mod(w / 2 + np.pi)) * self.phi_f(w / 2)
+
+    def _ift(self, spec, x, W=300.0, n=30001):
+        """ Обратное преобразование Фурье spec(w) в точках x (функция вещественна). """
+        w = np.linspace(-W, W, n)
+        F = np.asarray(spec(w)).ravel()
+        x = np.atleast_1d(np.asarray(x, dtype=float))
+        dw = w[1] - w[0]
+        out = (F[None, :] * np.exp(1j * np.outer(x, w))).sum(axis=1) * dw / (2 * np.pi)
+        return out.real
+
+    def phi(self, x, W=300.0, n=30001):
+        """ Масштабирующая функция phi(x) (обратное ПФ). """
+        return self._ift(self.phi_f, x, W, n)
+
+    def psi(self, x, W=300.0, n=30001):
+        """ Вейвлет psi(x) (обратное ПФ). """
+        return self._ift(self.psi_f, x, W, n)
+
+    def vanishing_moments(self, kmax=5, xspan=(-5.0, 6.0), nx=441):
+        """ Вектор моментов [int t^k psi dt], k=0..kmax (для проверки: первые M ~ 0). """
+        x = np.linspace(xspan[0], xspan[1], nx)
+        psi = self.psi(x)
+        return np.array([np.trapezoid(x ** k * psi, x) for k in range(kmax + 1)])

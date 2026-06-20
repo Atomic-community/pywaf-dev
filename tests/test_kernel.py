@@ -74,6 +74,26 @@ def test_complex_wavelet_real_part_even():
     assert np.max(np.abs(psi.imag + psi.imag[::-1])) < 1e-9
 
 
+def test_modified_wavelet_vanishing_moments():
+    """Конструкция Смирнова: модификатор ((1+e^-iw)/2)^M даёт ровно M нул. моментов."""
+    from waf import ModifiedWavelet
+    for M in (2, 3):
+        mom = ModifiedWavelet(M).vanishing_moments(kmax=M)
+        assert np.max(np.abs(mom[:M])) < 1e-6, f"M={M}: первые {M} момента не нулевые"
+        assert np.abs(mom[M]) > 1e-3, f"M={M}: момент {M} должен быть ненулевым"
+
+
+def test_modified_wavelet_closed_form():
+    """phi_hat замкнутой формы совпадает с итеративным произведением символа."""
+    from waf import ModifiedWavelet
+    W = ModifiedWavelet(2)
+    w = np.linspace(-50, 50, 2001)
+    it = np.ones_like(w, dtype=complex)
+    for k in range(1, 22):
+        it *= W.m_mod(w / 2 ** k)
+    assert np.max(np.abs(W.phi_f(w) - it)) < 1e-5
+
+
 def test_normalization():
     cases = [
         (lambda x: AK.up(x), (-1, 1)),
