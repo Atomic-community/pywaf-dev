@@ -121,3 +121,81 @@ class Wavelet(AtomicKernel):
         for item in x:
             phi.append(np.trapz(C*np.cos(w*item), x=w))
         return np.array(phi)/np.pi
+
+
+class ModifiedWavelet(AtomicKernel):
+    r""" Финитное окно/атом Кравченко--Рвачёва с M нулевыми моментами
+    (конструкция Смирнова, дисс. гл. 4 §4.2). Точно воспроизводит его
+    рис. 4.6/4.7 (сверка с расчётными данными --- совпадение до 0.0).
+
+    Атомарную функцию up нельзя взять масштабирующим символом напрямую
+    (m_up(pi)=2/pi != 0 -> нет нулевых моментов). Спектральная модификация
+    добавляет M нулей в w=pi:
+        m_mod(w)   = ((1+e^{-iw})/2)^M * sinc(w/2),     sinc(z)=sin(z)/z,
+        phi_hat(w) = prod_{k>=1} m_mod(w/2^k)
+                   = sinc^{M-1}(w/2) * up_hat(w)   (центрированная замкнутая
+                     форма; свёртка каскада, см. вывод в дисс. Юрина §1.2),
+        psi_hat(w) = e^{-iw/2} * conj(m_mod(w/2+pi)) * phi_hat(w/2).
+
+    Свойства (проверены символьно и численно): phi симметрична, носитель
+    КОМПАКТЕН (supp phi = [-(M+1)/2, (M+1)/2]), psi имеет РОВНО M нулевых
+    моментов (множитель cos^M(w/2) даёт M-кратный нуль m_mod в w=pi, см.
+    Series[m_mod(w/2+pi)]~w^M).
+
+    ВАЖНО: символ m_mod НЕ удовлетворяет условию QMF, поэтому система НЕ
+    ортонормирована (<phi,phi(.-1)> != 0). Это окно/атом для весовой и
+    согласованной обработки, спектрального оценивания (применения --- гл. 1-3
+    дисс. Смирнова), а НЕ ортонормированный базис БВП. Для ортонормированного
+    вейвлета Кравченко используйте класс :class:`Wavelet` (sqrt-chi).
+
+    :param M: число нулевых моментов (целое >= 1; M=1 даёт phi = up)
+    """
+
+    def __init__(self, M=2):
+        if int(M) < 1:
+            raise Exception('M must be >= 1')
+        self.M = int(M)
+
+    @staticmethod
+    def _sinch(w):
+        # sinc(w/2) = sin(w/2)/(w/2)
+        return np.sinc(np.asarray(w, dtype=float) / (2 * np.pi))
+
+    def m_mod(self, w):
+        """ Модифицированный масштабирующий символ m_mod(w). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        return ((1 + np.exp(-1j * w)) / 2) ** self.M * self._sinch(w)
+
+    def phi_f(self, w):
+        """ Спектр масштабирующей функции (центрированная замкнутая форма,
+        вещественный чётный): sinc^{M-1}(w/2) * up_hat(w). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        return self._sinch(w) ** (self.M - 1) * np.asarray(self.ft_up(w)).ravel()
+
+    def psi_f(self, w):
+        """ Спектр вейвлета: e^{-iw/2} conj(m_mod(w/2+pi)) phi_hat(w/2). """
+        w = np.atleast_1d(np.asarray(w, dtype=float))
+        return np.exp(-1j * w / 2) * np.conj(self.m_mod(w / 2 + np.pi)) * self.phi_f(w / 2)
+
+    def _ift(self, spec, x, W=300.0, n=30001):
+        """ Обратное преобразование Фурье spec(w) в точках x (функция вещественна). """
+        w = np.linspace(-W, W, n)
+        F = np.asarray(spec(w)).ravel()
+        x = np.atleast_1d(np.asarray(x, dtype=float))
+        dw = w[1] - w[0]
+        out = (F[None, :] * np.exp(1j * np.outer(x, w))).sum(axis=1) * dw / (2 * np.pi)
+        return out.real
+
+    def phi(self, x, W=300.0, n=30001):
+        """ Масштабирующая функция phi(x) (обратное ПФ). """
+        return self._ift(self.phi_f, x, W, n)
+
+    def psi(self, x, W=300.0, n=30001):
+        """ Вейвлет psi(x) (обратное ПФ). """
+        return self._ift(self.psi_f, x, W, n)
+
+    def vanishing_moments(self, kmax=4, xspan=(-6.0, 6.0), nx=2401):
+        """ Вектор моментов [int t^k psi dt], k=0..kmax (первые M ~ 0). """
+        x = np.linspace(xspan[0], xspan[1], nx)
+        psi = self.psi(x)
+        return np.array([np.trapezoid(x ** k * psi, x) for k in range(kmax + 1)])

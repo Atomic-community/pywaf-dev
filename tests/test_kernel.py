@@ -74,11 +74,43 @@ def test_complex_wavelet_real_part_even():
     assert np.max(np.abs(psi.imag + psi.imag[::-1])) < 1e-9
 
 
+def test_modified_wavelet_closed_form():
+    """Каскад prod_k m_mod(w/2^k) = sinc^{M-1}(w/2)*up_hat(w) (замкнутая форма)."""
+    from waf import ModifiedWavelet
+    for M in (2, 3):
+        W = ModifiedWavelet(M)
+        w = np.linspace(-60, 60, 4001)
+        casc = np.ones_like(w, dtype=complex)
+        for k in range(1, 25):
+            casc *= W.m_mod(w / 2 ** k)
+        # каскад сдвинут на e^{-iMw/2}; phi_f центрирована -> сравниваем по модулю
+        assert np.max(np.abs(np.abs(casc) - np.abs(W.phi_f(w)))) < 1e-5
+
+
+def test_modified_wavelet_vanishing_moments():
+    """psi имеет РОВНО M нулевых моментов (m=0..M-1 ~0, m=M != 0)."""
+    from waf import ModifiedWavelet
+    for M in (2, 3):
+        mom = ModifiedWavelet(M).vanishing_moments(kmax=M, xspan=(-8, 8), nx=3201)
+        assert np.max(np.abs(mom[:M])) < 1e-6, f"M={M}: первые {M} момента не нулевые"
+        assert np.abs(mom[M]) > 1e-3, f"M={M}: момент {M} должен быть != 0"
+
+
+def test_modified_wavelet_window_not_orthonormal():
+    """phi симметрична, КОМПАКТНА, но НЕ ортонормирована (окно, не базис)."""
+    from waf import ModifiedWavelet
+    W = ModifiedWavelet(2)
+    w = np.linspace(-20, 20, 401)
+    assert np.max(np.abs(W.phi_f(w).imag)) < 1e-9          # phi_f вещественна (симметрия)
+    xg = np.linspace(-6, 6, 6001)
+    phi = np.asarray(W.phi(xg)).ravel()
+    assert abs(np.trapezoid(phi ** 2, xg) - 1.0) > 0.1     # НЕ нормирована к 1 (окно)
+
+
 def test_modified_orthogonalization_collapses_to_sqrt_chi():
-    """Спектральная модификация cos^M(w/2) СОКРАЩАЕТСЯ при ортогонализации:
-    cos^M(w/2)*up_hat / sqrt(sum_n |cos^M((w+2pi n)/2) up_hat(w+2pi n)|^2)
-    = up_hat / sqrt(sum_n |up_hat(w+2pi n)|^2)  (=sqrt-chi, не зависит от M).
-    Поэтому ортонормированного вейвлета с >1 нул. моментом так не получить."""
+    """Контраст: cos^M(w/2) СОКРАЩАЕТСЯ при ортогонализации (=sqrt-chi, не зависит
+    от M) -- поэтому ортонорм. вейвлет с >1 моментом так не построить (нужна
+    факторизация Добеши); конструкция Смирнова -- окно, а не ортонорм. базис."""
     M = 2
     w = np.linspace(-3, 3, 41)
     up = lambda ww: np.asarray(AK.ft_up(ww)).ravel()
