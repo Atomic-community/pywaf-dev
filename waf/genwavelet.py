@@ -157,10 +157,20 @@ class GenWavelet:
         return cls(F, a, 3 * m - 2, m, float(m), 'pim(%d)' % m)
 
     @classmethod
-    def yrs(cls, m_seq):
-        """Обобщённое семейство Кузниченко: последовательность дилатаций m_seq.
-        m_seq=[1]→up, [m]→up_m, переменная→смешанно-масштабные гибриды.
-        Окно как у up_m (3 члена, 3/2π)."""
+    def yrs(cls, m_seq, variant='up'):
+        """Обобщённое семейство Кузниченко y_{r,s}: последовательность дилатаций
+        m_seq и операторный вариант (коэффициент ФДУ).
+
+        variant='up' (коэф. a=2): m_seq=[1]→up, [m]→up_m, переменная→смешанно-
+            масштабные гибриды. Окно 3 члена, 3/2π.
+        variant='pi' (коэф. a=2m²/(3m-2)): π_m — ВТОРАЯ ветвь y_{r,s} (DissKuzn:
+            Π_m=y_r при m_i≡m с модифицированным коэффициентом). Требует
+            постоянной m_seq=[m]; диспетчеризуется на pim(m).
+        """
+        if variant == 'pi':
+            if len(set(m_seq)) != 1:
+                raise ValueError('variant="pi" (π_m) требует постоянной m_seq=[m]')
+            return cls.pim(m_seq[0])
         F = _ift_compact(_M_yseq(m_seq))
         return cls(F, 3 / (2 * PI), 1, 1, 1.0, 'yrs(%s)' % m_seq)
 
