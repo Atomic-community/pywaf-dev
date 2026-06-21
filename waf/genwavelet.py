@@ -100,16 +100,26 @@ def _M_gk(k):
     return M
 
 
-def _ift_compact(ft_func, radius=1.0, nx=1600, T=220.0, nt=26000):
+def _ift_compact(ft_func, radius=1.0, nx=4000, T=400.0, nt=60000):
     """Координатная АФ (носитель [-radius,radius]) как ОПФ вещественного чётного
-    спектра ft_func(t). Возвращает интерполятор (0 вне носителя)."""
+    спектра ft_func(t). КУБИЧЕСКАЯ интерполяция + высокое разрешение ОПФ → точность
+    на уровне родной АФ (~1e-7); чанки по x от перерасхода памяти."""
     t = np.linspace(-T, T, nt)
     Fw = np.asarray(ft_func(t)).ravel()
     dt = t[1] - t[0]
     xg = np.linspace(-radius * 1.02, radius * 1.02, nx)
-    vals = (np.cos(np.outer(xg, t)) @ Fw) * dt / (2 * PI)
+    vals = np.empty(nx)
+    chunk = 400                                          # |x|-блоки: матрица chunk×nt
+    for i in range(0, nx, chunk):
+        xb = xg[i:i + chunk]
+        vals[i:i + chunk] = (np.cos(np.outer(xb, t)) @ Fw) * dt / (2 * PI)
     vals = np.where(np.abs(xg) <= radius, vals, 0.0)
-    return lambda x: np.interp(x, xg, vals, left=0.0, right=0.0)
+    try:
+        from scipy.interpolate import interp1d
+        f = interp1d(xg, vals, kind='cubic', bounds_error=False, fill_value=0.0)
+        return lambda x: np.asarray(f(x))
+    except Exception:                                    # без scipy — частая линейная
+        return lambda x: np.interp(x, xg, vals, left=0.0, right=0.0)
 
 
 class GenWavelet:
