@@ -75,6 +75,24 @@ def _M_gkh(omega, b, h):
     return F
 
 
+def _M_gk_book(k):
+    """FT g_k (книга, §3.1, форм. 3.24): косинус-маска, дилатация 3, носитель [-1,1].
+    ĝ_k(ω)=∏_{j≥0} M(ω/3^j), M(u)=k²[cos(2u/3)-cos(2k/3)]/[(1-cos(2k/3))(k²-u²)].
+    Тождество cos A-cos B=-2 sin·sin ⇒ это sinc-пара Коновалова (ω0=k/3, b=3)."""
+    C = np.cos(2 * k / 3.0)
+
+    def F(t, K=30):
+        out = np.ones_like(t)
+        for j in range(K):
+            u = t / 3.0 ** j
+            near = np.abs(k ** 2 - u ** 2) < 1e-7      # устранимая особенность u=±k
+            ul = np.where(near, k - 1e-4, u)
+            out = out * (k ** 2 * (np.cos(2 * ul / 3.0) - C) /
+                         ((1 - C) * (k ** 2 - ul ** 2)))
+        return out
+    return F
+
+
 def _ift_compact(ft_func, radius=1.0, nx=1600, T=220.0, nt=26000):
     """Координатная АФ (носитель [-radius,radius]) как ОПФ вещественного чётного
     спектра ft_func(t). Возвращает интерполятор (0 вне носителя)."""
@@ -147,8 +165,16 @@ class GenWavelet:
         return cls(F, 3 / (2 * PI), 1, 1, 1.0, 'yrs(%s)' % m_seq)
 
     @classmethod
+    def gk(cls, k, s=4, r=10):
+        """§3.2.4 вейвлет Кравченко g_k (тригонометрический, косинус-маска книги).
+        Образующая g_k(t) координатно (ОПФ), окно как у Ξ_n (s=4, r=10)."""
+        F = _ift_compact(_M_gk_book(k))
+        a = 3 * (r + s) / (4 * PI * s)
+        return cls(F, a, r, s, float(s), 'gk(%d)' % k)
+
+    @classmethod
     def gkh(cls, omega, b, h, r=10, s=4):
-        """Тригонометрический вейвлет g_{k,h} (Коновалов). Носитель 2h/(b-1).
+        """Тригонометрический вейвлет g_{k,h} (Коновалов, sinc-пара). Носитель 2h/(b-1).
         Окно как у Ξ_n/g_k (s=4, r=10, a=3(r+s)/4πs)."""
         rad = 2 * abs(h) / (b - 1)
         F = _ift_compact(_M_gkh(omega, b, h), radius=rad)
