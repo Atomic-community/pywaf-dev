@@ -172,7 +172,18 @@ class GenWavelet:
         F = _ift_compact(ft, radius=support)
         return cls(F, a, r, s, A, name)
 
-    # ── пресеты = тонкие обёртки над from_spec (маска + значения) ──
+    @classmethod
+    def from_fde(cls, fde_spec, a, r, s=1, A=1.0, name='fde',
+                 n_iter=10, n_grid=16385):
+        """Образующую строит БЫСТРЫЙ сплайновый каскад от ФДУ (FastAF, ~нс/точку),
+        а не ОПФ спектральной маски. Предпочтительно для фрактальных up_m/π_m
+        (Фурье там медленный). fde_spec=(rhs_fn, order, support) — см. FastAF.fde_*."""
+        from .fast_af import FastAF
+        rhs_fn, order, support = fde_spec
+        F = FastAF.from_rhs(rhs_fn, order, support, n_iter=n_iter, n_grid=n_grid)
+        return cls(F, a, r, s, A, name)
+
+    # ── пресеты: на маске (машинная точность фильтра); from_fde — опция ──
     @classmethod
     def up(cls):
         return cls.from_spec(_M_ch(1), 2, 3 / (2 * PI), 1, name='up')
@@ -185,7 +196,6 @@ class GenWavelet:
     def fupn(cls, N):
         a_w, r = _FUPN_AR[N]
         scale = (a_w / PI) * ((N + 2) / 2.0 + r)
-        # fup_N = ch_{2,1} с B-сплайном p=N; носитель (N+2)/2
         return cls.from_spec(_M_ch(1), 2, scale, r, p=N, support=(N + 2) / 2.0,
                              name='fupn(%d)' % N)
 
