@@ -2,12 +2,28 @@ import numpy as np
 from .kernel import AtomicKernel
 
 
+# Параметры окна (a, r) для вейвлетов Кравченко {fup_N(ω)} по порядку N.
+# Источник: книга «Вычислительные методы в современной радиофизике»
+# (гл. 3, §3.2.2, материал А. В. Юрина), табл. 3.6. Окно строится по общей
+# формуле (3.78): chi(ω)=Σ_{n=-r}^{r} fup_N( (a/π)((N+2)/2+r)·ω + n ).
+# ПРИМЕЧАНИЕ: для N=16 в книге напечатано a=6.32653 — опечатка (десятичная
+# точка); подбор по табл. 3.5 даёт a≈0.6304 (воспроизводит столбец до <1e-4).
+_FUPN_AR = {
+    2: (0.75, 4),      3: (0.73333, 5),   4: (0.72222, 6),   5: (0.71428, 7),
+    6: (0.70833, 8),   7: (0.70833, 9),   8: (0.67857, 9),   9: (0.67741, 10),
+    10: (0.67647, 11), 11: (0.675675, 12), 12: (0.65789, 12), 13: (0.65853, 13),
+    14: (0.65909, 14), 15: (0.64444, 14), 16: (0.6304, 14),
+}
+
+
 class Wavelet(AtomicKernel):
 
     def __init__(self, waf, coef=2):
-        waf_list = ['up', 'upm', 'meyer4','meyer6']
+        waf_list = ['up', 'upm', 'fupn', 'meyer4', 'meyer6']
         if waf not in waf_list:
-            raise Exception('waf must be "up", "upm", "meyer4" or "meyer6"')
+            raise Exception('waf must be "up", "upm", "fupn", "meyer4" or "meyer6"')
+        if waf == 'fupn' and int(coef) not in _FUPN_AR:
+            raise Exception('fupn order coef=N must be in 2..16 (book table 3.6)')
         self.coef = coef
         self.waf = waf
 
@@ -24,6 +40,16 @@ class Wavelet(AtomicKernel):
 
             case 'upm':
                 return sum(self.upm, x, 3/2/np.pi, 1, m)
+
+            case 'fupn':
+                # Окно по табл. 3.6 / формула (3.78): N=coef, шаг s=1, сдвиг +n.
+                N = int(m)
+                a, r = _FUPN_AR[N]
+                scale = (a / np.pi) * ((N + 2) / 2.0 + r)
+                acc = 0
+                for n in range(-r, r + 1):
+                    acc = acc + self.fupn(scale * x + n, N)
+                return acc
 
             case 'meyer4':
                 def nu(x):
