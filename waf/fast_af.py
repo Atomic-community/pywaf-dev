@@ -42,6 +42,19 @@ def _eval_cs(x, x0, h, n, C, out):
     return out
 
 
+@njit(cache=True, fastmath=True)
+def _eval_cs_d(x, x0, h, n, C, out):
+    for j in range(x.shape[0]):
+        u = (x[j] - x0) / h
+        idx = int(np.floor(u))
+        if idx < 0 or idx >= n - 1:
+            out[j] = 0.0
+        else:
+            dx = x[j] - (x0 + idx * h)
+            out[j] = (3.0 * C[0, idx] * dx + 2.0 * C[1, idx]) * dx + C[2, idx]
+    return out
+
+
 def _cascade_order(rhs_fn, order, n_iter, n_grid, support):
     """σ_n на равномерной сетке: каскад (Симпсон×order + кубическая eval_psi)."""
     if not _HAVE_SCIPY:
@@ -83,6 +96,18 @@ class FastAF:
         idx = np.clip(np.floor(u).astype(np.intp), 0, self.n - 2)
         dx = x - (self.x0 + idx * self.h)
         y = ((self.C[0, idx] * dx + self.C[1, idx]) * dx + self.C[2, idx]) * dx + self.C[3, idx]
+        return np.where((u >= 0) & (u < self.n - 1), y, 0.0)
+
+    def deriv(self, x):
+        """Производная АФ (для Ритца/Галёркина): тот же кубик, продифференцирован."""
+        x = np.ascontiguousarray(np.asarray(x, dtype=float).ravel())
+        if HAVE_NUMBA:
+            out = np.empty_like(x)
+            return _eval_cs_d(x, self.x0, self.h, self.n, self.C, out)
+        u = (x - self.x0) / self.h
+        idx = np.clip(np.floor(u).astype(np.intp), 0, self.n - 2)
+        dx = x - (self.x0 + idx * self.h)
+        y = (3.0 * self.C[0, idx] * dx + 2.0 * self.C[1, idx]) * dx + self.C[2, idx]
         return np.where((u >= 0) & (u < self.n - 1), y, 0.0)
 
     @classmethod
