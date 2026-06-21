@@ -38,6 +38,16 @@ def _gauss_composite(a, b, npan, ng):
     return np.concatenate(nodes), np.concatenate(wts)
 
 
+def _M_ch(n):
+    """Маска ch_{a,n} (произведение): sinc(s)^n. → up/h_a/ch/Ξ/fup/fip."""
+    return lambda s: _sinc(s) ** n
+
+
+def _M_upm(m):
+    """Маска up_m (отношение): sinc²(ms)/sinc(s). → up_m/fp."""
+    return lambda s: _sinc(m * s) ** 2 / _sinc(s)
+
+
 def _M_pi(m):
     """Маска π_m — робастная 2-членная sinc-форма (книга 3.37 свёрнута)."""
     def M(u):
@@ -75,22 +85,19 @@ def _M_gkh(omega, b, h):
     return F
 
 
-def _M_gk_book(k):
-    """FT g_k (книга, §3.1, форм. 3.24): косинус-маска, дилатация 3, носитель [-1,1].
-    ĝ_k(ω)=∏_{j≥0} M(ω/3^j), M(u)=k²[cos(2u/3)-cos(2k/3)]/[(1-cos(2k/3))(k²-u²)].
-    Тождество cos A-cos B=-2 sin·sin ⇒ это sinc-пара Коновалова (ω0=k/3, b=3)."""
+def _M_gk(k):
+    """Per-level маска g_k для from_spec (∏_{k≥1} mask(ω/3^k)), дилатация 3.
+    Рекурсия (3.24): ĝ_k(ω)=M_gk(ω)ĝ_k(ω/3), M_gk(ω)=k²[cos(2ω/3)-cos(2k/3)]/
+    [(1-cos(2k/3))(k²-ω²)] ⇒ для ∏ с k=1 нужна mask(s)=M_gk(3s):
+       mask(s)=k²[cos(2s)-cos(2k/3)]/[(1-cos(2k/3))(k²-9s²)], особ. s=±k/3 устранима.
+    Тождество cos A-cos B=-2 sin·sin ⇒ sinc-пара Коновалова (ω0=k/3, b=3)."""
     C = np.cos(2 * k / 3.0)
 
-    def F(t, K=30):
-        out = np.ones_like(t)
-        for j in range(K):
-            u = t / 3.0 ** j
-            near = np.abs(k ** 2 - u ** 2) < 1e-7      # устранимая особенность u=±k
-            ul = np.where(near, k - 1e-4, u)
-            out = out * (k ** 2 * (np.cos(2 * ul / 3.0) - C) /
-                         ((1 - C) * (k ** 2 - ul ** 2)))
-        return out
-    return F
+    def M(s):
+        near = np.abs(k ** 2 - 9 * s ** 2) < 1e-7
+        sl = np.where(near, k / 3.0 - 1e-4, s)
+        return k ** 2 * (np.cos(2 * sl) - C) / ((1 - C) * (k ** 2 - 9 * sl ** 2))
+    return M
 
 
 def _ift_compact(ft_func, radius=1.0, nx=1600, T=220.0, nt=26000):
@@ -130,31 +137,63 @@ class GenWavelet:
         return np.array([float(np.sum(wts * Hv * np.cos(n * nodes)) /
                                (np.sqrt(2) * PI)) for n in range(nmax + 1)])
 
-    # ── пресеты ──────────────────────────────────────────────────
+    # ── ОБОБЩЁННЫЙ вход: маска + значения → любое семейство ──────
+    @classmethod
+    def from_spec(cls, mask, dilation, a, r, s=1, A=1.0, p=0, support=1.0,
+                  name='spec'):
+        """ЕДИНАЯ точка построения. Подаёшь спектральную маску M(s), дилатацию,
+        порядок B-сплайна p и параметры окна (a,r,s,A) — получаешь вейвлет.
+
+        Образующая: F = ОПФ от  sinc^p(ω/2) · ∏_{k≥1} M(ω/dilation^k),
+        затем χ(ω)=(1/A)Σ_{q=-r}^{r} F(a·ω − q/s), φ̂=√|χ|.
+
+        ЛЮБОЕ книжное семейство = конкретный набор (маска, дилатация, p, окно):
+          up   = from_spec(M_ch(1),  2,   3/2π,           1,  1, 1)
+          Ξ_n  = from_spec(M_ch(n),  n+1, 3(r+s)/4πs,     10, 4, 4)
+          up_m = from_spec(M_upm(m), 2m,  3/2π,           1,  1, 1)
+          π_m  = from_spec(M_pi(m),  2m,  3(2m-1)/2πm,  3m-2, m, m)
+          g_k  = from_spec(M_gk(k),  3,   3(r+s)/4πs,     10, 4, 4)
+        """
+        def ft(t, K=28):
+            out = _sinc(t / 2) ** p
+            for k in range(1, K + 1):
+                out = out * mask(t / dilation ** k)
+            return out
+        F = _ift_compact(ft, radius=support)
+        return cls(F, a, r, s, A, name)
+
+    # ── пресеты = тонкие обёртки над from_spec (маска + значения) ──
     @classmethod
     def up(cls):
-        return cls(lambda x: AK.up(x), 3 / (2 * PI), 1, 1, 1.0, 'up')
+        return cls.from_spec(_M_ch(1), 2, 3 / (2 * PI), 1, name='up')
 
     @classmethod
     def upm(cls, m):
-        return cls(lambda x: AK.upm(x, m), 3 / (2 * PI), 1, 1, 1.0, 'upm(%d)' % m)
+        return cls.from_spec(_M_upm(m), 2 * m, 3 / (2 * PI), 1, name='upm(%d)' % m)
 
     @classmethod
     def fupn(cls, N):
         a_w, r = _FUPN_AR[N]
         scale = (a_w / PI) * ((N + 2) / 2.0 + r)
-        return cls(lambda x: AK.fupn(x, N), scale, r, 1, 1.0, 'fupn(%d)' % N)
+        # fup_N = ch_{2,1} с B-сплайном p=N; носитель (N+2)/2
+        return cls.from_spec(_M_ch(1), 2, scale, r, p=N, support=(N + 2) / 2.0,
+                             name='fupn(%d)' % N)
 
     @classmethod
     def xin(cls, n, s=4, r=10):
         a = 3 * (r + s) / (4 * PI * s)
-        return cls(lambda x: AK.xin(x, n), a, r, s, float(s), 'xin(%d)' % n)
+        return cls.from_spec(_M_ch(n), n + 1, a, r, s, float(s), name='xin(%d)' % n)
 
     @classmethod
     def pim(cls, m):
-        F = _ift_compact(lambda t: _prod_mask(_M_pi(m), t, 2 * m))
         a = 3 * (2 * m - 1) / (2 * PI * m)
-        return cls(F, a, 3 * m - 2, m, float(m), 'pim(%d)' % m)
+        return cls.from_spec(_M_pi(m), 2 * m, a, 3 * m - 2, m, float(m),
+                             name='pim(%d)' % m)
+
+    @classmethod
+    def gk(cls, k, s=4, r=10):
+        a = 3 * (r + s) / (4 * PI * s)
+        return cls.from_spec(_M_gk(k), 3, a, r, s, float(s), name='gk(%d)' % k)
 
     @classmethod
     def yrs(cls, m_seq, variant='up'):
@@ -175,21 +214,14 @@ class GenWavelet:
         return cls(F, 3 / (2 * PI), 1, 1, 1.0, 'yrs(%s)' % m_seq)
 
     @classmethod
-    def gk(cls, k, s=4, r=10):
-        """§3.2.4 вейвлет Кравченко g_k (тригонометрический, косинус-маска книги).
-        Образующая g_k(t) координатно (ОПФ), окно как у Ξ_n (s=4, r=10)."""
-        F = _ift_compact(_M_gk_book(k))
-        a = 3 * (r + s) / (4 * PI * s)
-        return cls(F, a, r, s, float(s), 'gk(%d)' % k)
-
-    @classmethod
     def gkh(cls, omega, b, h, r=10, s=4):
-        """Тригонометрический вейвлет g_{k,h} (Коновалов, sinc-пара). Носитель 2h/(b-1).
-        Окно как у Ξ_n/g_k (s=4, r=10, a=3(r+s)/4πs)."""
-        rad = 2 * abs(h) / (b - 1)
-        F = _ift_compact(_M_gkh(omega, b, h), radius=rad)
+        """Тригонометрический вейвлет g_{k,h} (Коновалов, sinc-пара). Носитель 2h/(b-1)."""
+        mask = lambda u: (_sinc(omega - h * u) * _sinc(omega + h * u)
+                          / _sinc(omega) ** 2)
         a = 3 * (r + s) / (4 * PI * s)
-        return cls(F, a, r, s, float(s), 'gkh(%.3f,%g,%g)' % (omega, b, h))
+        return cls.from_spec(mask, b, a, r, s, float(s),
+                             support=2 * abs(h) / (b - 1),
+                             name='gkh(%.3f,%g,%g)' % (omega, b, h))
 
 
 def _prod_mask(M, t, dilate, K=24):
