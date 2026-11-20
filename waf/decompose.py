@@ -1,6 +1,9 @@
 import math
 import numpy as np
 
+from ._exact_decomposition import exact, _reciprocal_moment_series
+from ._exppoly import ExpPoly, cos, exp, sin
+
 
 def moments(phi, max_order, support, n_points=8001):
     """Numerical moments mu_k = int x^k phi(x) dx, k=0..max_order."""
@@ -32,14 +35,7 @@ def appell_polynomial_coeffs(mu, degree):
     if abs(mu[0]) < 1e-15:
         raise ValueError("mu[0] must be non-zero")
 
-    c = np.array([mu[k] / math.factorial(k) for k in range(degree + 1)], dtype=float)
-    q = np.zeros(degree + 1, dtype=float)
-    q[0] = 1.0 / c[0]
-    for n in range(1, degree + 1):
-        s = 0.0
-        for k in range(1, n + 1):
-            s += c[k] * q[n - k]
-        q[n] = -s / c[0]
+    q = _reciprocal_moment_series(mu[:degree + 1])
 
     nfac = float(math.factorial(degree))
     coeffs = np.zeros(degree + 1, dtype=float)  # ascending in x
