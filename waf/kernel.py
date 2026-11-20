@@ -3,6 +3,28 @@ import numpy as np
 
 class AtomicKernel:
     @classmethod
+    def upm_dyadic(cls, numerators, level, m=1, exact=False):
+        """up_m(k/2**level), exact rational DP of Makarichev (2021).
+
+        Pass integer numerator(s); exact=True keeps Fraction results.
+        No Fourier expansion or interpolation is used.
+        """
+        from .dyadic import upm_dyadic
+        return upm_dyadic(numerators, level, m=m, exact=exact)
+
+    @classmethod
+    def fupn_dyadic(cls, numerators, level, n=1, exact=False):
+        """Evaluate fup_n(k/2**level). Pass exact=True to return Fractions."""
+        from .dyadic import fupn_dyadic
+        return fupn_dyadic(numerators, level, n=n, exact=exact)
+
+    @classmethod
+    def fipan_controlled(cls, x, a=2, n=1, *, derivative=0, atol=1e-12, rational=False):
+        """Evaluate fip_{a,n} or its derivative with an absolute error bound."""
+        from ._ch_controlled import fipan_controlled
+        return fipan_controlled(x, a=a, n=n, derivative=derivative, atol=atol, rational=rational)
+
+    @classmethod
     def ft_up(cls, t: float, nprod: int = 10) -> float:
         """ Fourier transform of atomic function \mathrm{up}{(x)}
 
