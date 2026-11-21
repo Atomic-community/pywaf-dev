@@ -7,8 +7,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from waf.kernel import AtomicKernel as AK
-from waf import perfect_spline as ps
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import FDEIteration, polynomial
 
 
 def save(path, header, *cols):
@@ -39,11 +39,12 @@ def main():
 
     # Perfect splines sigma_n and limit up
     x_sigma = np.linspace(-1.2, 1.2, 1601)
-    s0 = ps.sigma_up(x_sigma, n=0, n_grid=4097)
-    s1 = ps.sigma_up(x_sigma, n=1, n_grid=4097)
-    s2 = ps.sigma_up(x_sigma, n=2, n_grid=4097)
-    s3 = ps.sigma_up(x_sigma, n=3, n_grid=4097)
-    s4 = ps.sigma_up(x_sigma, n=4, n_grid=4097)
+    process = FDEIteration(polynomial.upm_spec(1), n_grid=4097)
+    s0 = process.evaluate(x_sigma, n=0)
+    s1 = process.evaluate(x_sigma, n=1)
+    s2 = process.evaluate(x_sigma, n=2)
+    s3 = process.evaluate(x_sigma, n=3)
+    s4 = process.evaluate(x_sigma, n=4)
     up = AK.up(x_sigma)
     save(
         os.path.join(out_dir, "sigma_splines.dat"),

@@ -7,9 +7,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from waf.kernel import AtomicKernel as AK
-from waf import decompose as dc
-from waf import iterative as IT
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import decompose as dc
+from pywaf import iterative as IT
 
 
 def save(path, header, *cols):

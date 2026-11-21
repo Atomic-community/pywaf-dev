@@ -3,8 +3,8 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from waf import OperatorAtom, decompose
-from waf.decompose import ExpPoly, cos, exp, sin
+from pywaf import OperatorAtom, decompose
+from pywaf.decompose import ExpPoly, cos, exp, sin
 
 
 def test_product_and_derivative_reuse_atomic_basis():

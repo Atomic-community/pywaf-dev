@@ -1,0 +1,606 @@
+\documentclass[12pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm,amsopn}
+
+%Russian-specific packages
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+
+\usepackage{graphicx,color,xcolor}
+\usepackage{geometry}
+\geometry{left=2cm, right=2cm, top=2cm, bottom=2cm}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=green!50!black, urlcolor=blue]{hyperref}
+
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{labelsep=period}
+
+\DeclareMathOperator{\up}{up}
+\DeclareMathOperator{\fup}{fup}
+\newcommand{\ha}{\mathrm{h}}
+\DeclareMathOperator{\sinc}{sinc}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\ENBW}{ENBW}
+
+\renewcommand{\phi}{\varphi}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+
+\newtheorem{thm}{Теорема}[section]
+\newtheorem{lem}[thm]{Лемма}
+\newtheorem{cor}[thm]{Следствие}
+\newtheorem{defn}[thm]{Определение}
+\theoremstyle{remark}
+\newtheorem{rem}[thm]{Замечание}
+
+\title{Семейство вариационных задач для оконных функций\\
+в классах атомарных функций и совершенных сплайнов}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Предложено семейство функционалов качества оконных функций
+(эквивалентная шумовая полоса, скорость спада спектра, максимум боковых
+лепестков, концентрация энергии, смешанный критерий),
+обобщающих подход работы~\cite{kravchenko1989}.
+Показано, что при поиске окон в~классе линейных комбинаций
+атомарных функций (АФ) и~их производных каждая задача сводится
+к~конечномерной задаче с~рациональными коэффициентами.
+Доказана сходимость оптимальных окон на совершенных сплайнах~$\sigma_n$
+к~оптимальным АФ-окнам при~$n\to\infty$.
+Результаты подтверждены численно.
+\end{abstract}
+
+%====================================================================
+\section{Введение и обозначения}\label{sec:intro}
+%====================================================================
+
+Пусть $\phi(x)$~--- атомарная функция (АФ), т.\,е. финитное решение
+линейного функционально-дифференциального уравнения (ФДУ)
+\begin{equation}\label{eq:fde}
+  L(y) = \sum_{k} c_k \, y(ax + b_k), \qquad a > 1,
+\end{equation}
+нормированное условием $\int \phi(x)\,dx = 1$.
+Фурье-образ $\widehat\phi(\omega) = \int \phi(x) e^{i\omega x}\,dx$
+допускает представление в виде бесконечного произведения
+\begin{equation}\label{eq:ft_prod}
+  \widehat\phi(\omega) = \prod_{k=0}^{\infty} f_0(\omega \, a^{-k}),
+  \qquad f_0(\omega) = \frac{S(\omega)}{P(\omega)},
+\end{equation}
+где $S$, $P$~--- тригонометрические полиномы, определяемые уравнением~\eqref{eq:fde}.
+
+В работе~\cite{kravchenko1989} рассмотрены окна вида
+\begin{equation}\label{eq:window}
+  W(t) = \sum_{j=0}^{N} \alpha_j \, \phi^{(2j)}(t),
+\end{equation}
+и минимизирован единственный функционал~$J(W)$~(формула~(5) в~\cite{kravchenko1989}),
+измеряющий отклонение сглаженного спектра от идеального фильтра.
+Настоящая заметка обобщает этот подход: формулируется \emph{семейство}
+вариационных задач, каждая из которых отвечает конкретному инженерному
+критерию качества окна.
+
+\medskip\noindent\textbf{Обозначения.}
+Фурье-образ окна~\eqref{eq:window}:
+\begin{equation}\label{eq:Wft}
+  \widetilde W(\omega)
+    = \widehat\phi(\omega) \, Q_N(-\omega^2),
+  \qquad Q_N(z) = \sum_{j=0}^{N} \alpha_j \, z^j.
+\end{equation}
+Моменты $\mu_k = \int x^k \phi(x)\,dx$ суть известные рациональные числа
+для полиномиальных АФ~\cite{rvachev2003}.
+
+%====================================================================
+\section{Пространство допустимых окон}\label{sec:class}
+%====================================================================
+
+\begin{defn}\label{def:WN}
+  Класс~$\mathcal{W}_N(\phi)$ состоит из окон вида~\eqref{eq:window}
+  при фиксированной АФ~$\phi$ и~$N\geq 0$.
+\end{defn}
+
+\begin{defn}\label{def:WNsigma}
+  Класс~$\mathcal{W}_N^{\sigma}(\phi, n)$ определяется аналогично,
+  с~заменой~$\phi$ на совершенный сплайн~$\sigma_n = L_R^n \sigma_0$,
+  где $\sigma_0 = \frac{1}{|\supp\phi|}\,\mathbf{1}_{\supp\phi}$,
+  $L_R$~--- интегральный оператор, порождённый правой частью~\eqref{eq:fde}.
+  Поскольку $\sigma_n \in C^{n-1}$, производные порядка~$2N$ существуют
+  при~$n > 2N$.
+\end{defn}
+
+\begin{lem}\label{lem:fourier}
+  Для $W \in \mathcal{W}_N(\phi)$ имеет место~\eqref{eq:Wft}.
+  В~частности, спектральное поведение~$W$ полностью определяется
+  полиномом~$Q_N$ и~бесконечным произведением~\eqref{eq:ft_prod}.
+\end{lem}
+
+\begin{lem}\label{lem:moments}
+  Матрица Грама
+  \[
+    G_{jk} = \int \phi^{(2j)}(t)\,\phi^{(2k)}(t)\,dt
+  \]
+  и~вектор
+  \[
+    c_j = \int \phi^{(2j)}(t)\,dt
+  \]
+  выражаются через моменты~$\mu_k$ и, следовательно, имеют
+  рациональные элементы для полиномиальных АФ.
+\end{lem}
+
+%====================================================================
+\section{$J_1$: Эквивалентная шумовая полоса}\label{sec:enbw}
+%====================================================================
+
+\begin{defn}\label{def:enbw}
+  Эквивалентная шумовая полоса (ENBW):
+  \[
+    J_1(W) = \frac{\|W\|_{L^2}^2}{\left(\int W(t)\,dt\right)^2}
+           = \frac{\boldsymbol\alpha^T G\,\boldsymbol\alpha}
+                  {(\boldsymbol\alpha^T \mathbf{c})^2}\,.
+  \]
+\end{defn}
+
+\begin{thm}\label{thm:enbw}
+  Для произвольной полиномиальной АФ~$\phi$ минимум~$J_1$
+  по~$\mathcal{W}_N(\phi)$ достигается при
+  \begin{equation}\label{eq:alpha_opt}
+    \boldsymbol\alpha^*
+      = \frac{G^{-1}\mathbf{c}}{\mathbf{c}^T G^{-1}\mathbf{c}}\,,
+    \qquad
+    J_1^* = \frac{1}{\mathbf{c}^T G^{-1}\mathbf{c}}\,.
+  \end{equation}
+  Все элементы~$G$ и~$\mathbf{c}$ рациональны, поэтому~$J_1^*$
+  и~$\boldsymbol\alpha^*$~--- рациональные числа.
+\end{thm}
+\begin{proof}
+  Задача $\min_{\boldsymbol\alpha} \boldsymbol\alpha^T G\,\boldsymbol\alpha$
+  при $\boldsymbol\alpha^T\mathbf{c} = 1$
+  решается методом множителей Лагранжа и~приводит к~\eqref{eq:alpha_opt}.
+  Положительная определённость~$G$ следует из линейной независимости
+  $\{\phi^{(2j)}\}_{j=0}^N$ в~$L^2$.
+\end{proof}
+
+\begin{cor}\label{cor:enbw}
+  Оптимальное значение~$J_1^*$~--- рациональное число.
+  Например, для $\phi = \up(x)$: $J_1^*(N{=}0) \approx 0.8089$,
+  $J_1^*(N{=}2) \approx 0.5687$;
+  для $\phi = \ha_{1.5}(x)$: $J_1^*(N{=}2) \approx 0.2953$
+  (см.~табл.~\ref{tab:enbw}).
+\end{cor}
+
+%====================================================================
+\section{$J_2$: Скорость спада спектра}\label{sec:decay}
+%====================================================================
+
+\begin{defn}\label{def:decay}
+  Показатель спектрального спада:
+  $J_2(W) = \limsup_{|\omega|\to\infty} \frac{\log|\widetilde W(\omega)|}{\log|\omega|}$.
+\end{defn}
+
+\begin{thm}\label{thm:decay}
+  Для $W \in \mathcal{W}_N(\phi)$, где $\phi$~--- полиномиальная АФ:
+  \begin{enumerate}
+    \item $\widetilde W(\omega) = O(|\omega|^{-m})$ для любого $m>0$,
+          т.\,е. $J_2 = -\infty$ (сверхполиномиальный спад).
+    \item Для $W \in \mathcal{W}_N^{\sigma}(\phi, n)$:
+          $\widetilde W(\omega) = O(|\omega|^{-(n-2N)})$,
+          т.\,е. эффективная скорость спада равна~$n-2N$.
+  \end{enumerate}
+\end{thm}
+\begin{proof}
+  Пункт~1 следует из того, что $\phi\in C^\infty$, а~$Q_N$~--- полином.
+  Пункт~2: $\sigma_n \in C^{n-1}$, поэтому
+  $\widehat\sigma_n(\omega) = O(|\omega|^{-n})$, и~домножение на~$Q_N$
+  добавляет рост~$O(|\omega|^{2N})$.
+\end{proof}
+
+\begin{cor}\label{cor:decay}
+  Для обеспечения скорости спада не менее $R$\,дБ/октаву
+  ($\sim |\omega|^{-R/6}$) достаточно взять $\sigma_n$
+  с~$n \geq 2N + \lceil R/6 \rceil$.
+\end{cor}
+
+%====================================================================
+\section{$J_3$: Чебышёвский критерий}\label{sec:cheb}
+%====================================================================
+
+\begin{defn}\label{def:sidelobe}
+  Максимальный уровень боковых лепестков:
+  \[
+    J_3(W) = \max_{|\omega| > \omega_0}
+      \frac{|\widetilde W(\omega)|}{|\widetilde W(0)|}\,,
+  \]
+  где $\omega_0$~--- граница главного лепестка.
+\end{defn}
+
+\begin{thm}\label{thm:cheb_lp}
+  Минимизация~$J_3$ по~$\mathcal{W}_N(\phi)$ эквивалентна
+  полубесконечной задаче линейного программирования на~$N{+}1$
+  параметрах~$\alpha_j$ и~уровне~$\varepsilon$:
+  \[
+    \min \varepsilon \quad\text{при}\quad
+    |\widehat\phi(\omega)\,Q_N(-\omega^2)| \leq \varepsilon
+    \;\;\forall\,|\omega|>\omega_0, \quad
+    Q_N(0)\,\widehat\phi(0) = 1.
+  \]
+\end{thm}
+
+\begin{thm}\label{thm:equiosc}
+  По теореме Чебышёва, оптимальное окно~$W^*$ достигает максимума~$J_3$
+  не менее чем в~$N{+}1$ точках равноуклонения в~области~$|\omega|>\omega_0$.
+\end{thm}
+
+\begin{rem}
+  В~отличие от~$J_1$, задача~$J_3$ не имеет замкнутой формулы,
+  но допускает эффективное численное решение (алгоритм Ремеза
+  или нелинейная оптимизация).
+  Численный пример: для $\fup_1(x)$, $N{=}2$ оптимум составляет
+  $J_3 \approx -56.9$\,дБ (против $-22.5$\,дБ при ENBW-оптимизации),
+  см.~рис.~\ref{fig:chebyshev}.
+\end{rem}
+
+%====================================================================
+\section{$J_4$: Концентрация энергии}\label{sec:slepian}
+%====================================================================
+
+\begin{defn}\label{def:concentration}
+  Коэффициент концентрации энергии (тип Слепяна):
+  \[
+    J_4(W) = \frac{\int_{-\Omega}^{\Omega} |\widetilde W(\omega)|^2\,d\omega}
+                  {\int_{-\infty}^{\infty} |\widetilde W(\omega)|^2\,d\omega}\,.
+  \]
+\end{defn}
+
+\begin{thm}\label{thm:concentration}
+  Максимизация~$J_4$ по~$\mathcal{W}_N(\phi)$ сводится
+  к~обобщённой задаче на собственные значения
+  \begin{equation}\label{eq:eig}
+    B\,\boldsymbol\alpha = \lambda\,G\,\boldsymbol\alpha,
+  \end{equation}
+  где $G_{jk} = \int \phi^{(2j)} \phi^{(2k)}\,dt$~--- матрица Грама
+  (рациональные элементы),
+  \[
+    B_{jk} = \frac{1}{2\pi}\int_{-\Omega}^{\Omega}
+      \omega^{2(j+k)}\,|\widehat\phi(\omega)|^2\,d\omega
+  \]
+  вычисляется через бесконечное произведение~\eqref{eq:ft_prod}.
+  Максимальное собственное число~$\lambda_{\max}$ даёт оптимальную
+  концентрацию, соответствующий собственный вектор~--- оптимальные~$\alpha_j$.
+\end{thm}
+
+\begin{thm}\label{thm:slepian_limit}
+  При $N\to\infty$ оптимальное окно~$W^*$ приближает
+  вытянутую сфероидальную волновую функцию для области
+  концентрации~$[-\Omega,\Omega]$, ограниченную на~$\supp\phi$.
+\end{thm}
+
+%====================================================================
+\section{$J_5$: Смешанный критерий}\label{sec:pareto}
+%====================================================================
+
+\begin{defn}\label{def:mixed}
+  Взвешенный смешанный функционал:
+  $J_5(W;\mu) = (1-\mu)\,J_1(W) + \mu\,J_3(W)$, $\mu\in[0,1]$.
+\end{defn}
+
+\begin{thm}\label{thm:pareto}
+  Для каждого~$\mu\in[0,1]$ существует оптимальное окно
+  $W^*(\mu) \in \mathcal{W}_N(\phi)$.
+  Семейство $\{W^*(\mu)\}_{\mu\in[0,1]}$ описывает кривую
+  (фронт Парето) в~плоскости $(J_1, J_3)$.
+  При~$\mu=0$ задача сводится к~теореме~\ref{thm:enbw},
+  при~$\mu=1$~--- к~теореме~\ref{thm:cheb_lp}.
+\end{thm}
+
+\begin{rem}
+  Окна $W_1$, $W_2$, $W_3$ из~\cite{kravchenko1989}
+  соответствуют различным (неявным) компромиссам между~$J_1$ и~$J_3$,
+  т.\,е. являются точками на фронте Парето.
+\end{rem}
+
+%====================================================================
+\section{Сходимость $\sigma_n \to$ АФ}\label{sec:convergence}
+%====================================================================
+
+\begin{thm}[Главная теорема сходимости]\label{thm:main}
+  Для каждого функционала~$J_i$, $i=1,\ldots,5$,
+  пусть $W_n^*$~--- оптимальное окно в~$\mathcal{W}_N^{\sigma}(\phi,n)$,
+  $W^*$~--- оптимальное окно в~$\mathcal{W}_N(\phi)$. Тогда:
+  \begin{enumerate}
+    \item $W_n^* \to W^*$ равномерно на~$\supp\phi$ при $n\to\infty$;
+    \item $J_i(W_n^*) \to J_i(W^*)$ при $n\to\infty$;
+    \item скорость сходимости~--- не менее $O(a^{-n})$ для ФДУ
+          с~коэффициентом сжатия~$a$.
+  \end{enumerate}
+\end{thm}
+\begin{proof}[Набросок доказательства]
+  Из свойства сжимающего отображения оператора~$L_R$ следует
+  $\sigma_n \to \phi$ в~$C^{2N}$ на внутренности носителя.
+  Это влечёт сходимость моментов до порядка~$4N$,
+  следовательно, сходимость матрицы Грама~$G_n \to G$
+  и~вектора~$\mathbf{c}_n \to \mathbf{c}$,
+  откуда следуют все три утверждения.
+\end{proof}
+
+\begin{cor}\label{cor:natural_limit}
+  АФ-окна являются \emph{естественными пределами} оптимальных
+  сплайн-окон: задачу оптимизации можно решать для $\sigma_n$
+  (кусочного полинома конечной гладкости) и~переходить к~пределу.
+\end{cor}
+
+%====================================================================
+\section{Выбор семейства АФ}\label{sec:choice}
+%====================================================================
+
+Различные АФ наиболее эффективны для разных критериев:
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Функционал & Рекомендуемые АФ & Причина \\
+\hline
+$J_1$ (ENBW) & $\up(x)$, $\ha_a$ при $a\approx 1$ & Узкий носитель, малое ENBW \\
+$J_2$ (спад) & все полиномиальные ($J_2=-\infty$) & $C^\infty$ гладкость \\
+$J_3$ (лепестки) & $\fup_n$ при большом $n$ & Боковые лепестки убывают с $n$ \\
+$J_4$ (концентрация) & $\up_m$ при большом $m$ & Плоская вершина в спектре \\
+$J_5$ (смешанный) & $\ha_{1.5}$ & Хороший компромисс \\
+\hline
+\end{tabular}
+\end{center}
+
+%====================================================================
+\section{Численные примеры}\label{sec:examples}
+%====================================================================
+
+Все вычисления выполнены с помощью библиотеки \texttt{pywaf}~\cite{pywaf}.
+
+%--------------------------------------------------------------------
+\subsection{Пример 1. Оптимальные ENBW-окна}
+
+Для трёх АФ~--- $\up(x)$, $\ha_{1.5}(x)$, $\fup_1(x)$~---
+вычислены оптимальные коэффициенты~$\boldsymbol\alpha^*$
+по формуле~\eqref{eq:alpha_opt} при $N = 0, 1, 2, 3$.
+Результаты сведены в~табл.~\ref{tab:enbw}.
+
+\begin{table}[H]
+\centering
+\caption{Оптимальное ENBW $J_1^*$ для различных АФ и~$N$.}\label{tab:enbw}
+\begin{tabular}{l|cccc}
+\hline
+АФ & $N=0$ & $N=1$ & $N=2$ & $N=3$ \\
+\hline
+$\up(x)$      & 0.8089 & 0.6067 & 0.5687 & 0.5599 \\
+$\ha_{1.5}(x)$ & 0.5295 & 0.3398 & 0.2953 & 0.2795 \\
+$\fup_1(x)$   & 0.6211 & 0.4114 & 0.3883 & 0.3837 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_01a_windows.pdf}
+\caption{Оптимальные ENBW-окна $W^*(t)$ при $N=2$.}\label{fig:enbw_win}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_01b_spectra.pdf}
+\caption{Спектры оптимальных ENBW-окон при $N=2$.}\label{fig:enbw_spec}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 2. Сходимость $\sigma_n \to$ АФ}
+
+Для $\up(x)$ при $N=2$ вычислено оптимальное ENBW-окно
+на совершенных сплайнах~$\sigma_n$ при $n=4,6,\ldots,20$.
+Производные~$\sigma_n^{(2j)}$ вычислены через структуру ФДУ
+(а~не конечные разности): поскольку $y'(x) = 2(y(2x{+}1)-y(2x{-}1))$,
+чётные производные $y^{(2j)}$ суть явные линейные комбинации
+сдвигов~$y(2^{2j}x+s_k)$ с~рациональными весами.
+
+Оптимальные коэффициенты сходятся к~рациональным пределам:
+$\alpha_1^* \to 5/64 = 0.078125$, $\alpha_2^* \to 1/4096 \approx 0.000244$,
+что подтверждает теорему~\ref{thm:enbw}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_02a_windows.pdf}
+\caption{Окна $W_n^*(t)$ для $n=4,8,12,20$ и предел $\up(x)$, $N=2$.
+  Производные $\sigma_n^{(2j)}$ вычислены через ФДУ.}\label{fig:conv_win}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_02b_convergence.pdf}
+\caption{Скорость сходимости $|J_1(W_n^*) - J_1(W^*)|$
+  в~зависимости от~$n$.
+  Пунктир~--- эталонная кривая~$O(2^{-n})$.}\label{fig:conv_rate}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 3. Скорость спада спектра}
+
+Для $\up$-окна с~$N=1$ показан спад $|\widetilde W(\omega)|$
+для АФ и~совершенных сплайнов $\sigma_n$ при $n=4,8,12,20$.
+Производные $\sigma_n^{(2j)}$ вычислены через структуру ФДУ.
+АФ-спектр спадает сверхполиномиально, $\sigma_n$-спектры~---
+степенным образом с~показателем $\sim n-2N$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_03_spectral_decay.pdf}
+\caption{Спектральный спад: АФ vs $\sigma_n$.
+  Пунктир~--- асимптотические наклоны.}\label{fig:decay}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 4. Чебышёвское равноуклонение}
+
+Для $\fup_1(x)$ при $N=2$ решена задача минимизации~$J_3$
+численно и сопоставлена с~ENBW-оптимальным окном.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_04a_window.pdf}
+\caption{ENBW- и Чебышёв-оптимальные окна для $\fup_1(x)$, $N=2$.}\label{fig:cheb_win}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_04b_spectrum.pdf}
+\caption{Спектры ENBW- и Чебышёв-окон.
+  Видно, что Чебышёв-окно достигает $-56.9$\,дБ (против $-22.5$\,дБ
+  у~ENBW-окна) с~характерным равноуклонением.}\label{fig:chebyshev}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 5. Концентрация энергии}
+
+Для $\up(x)$ при $N=2$ и~$\Omega = \pi, 2\pi, 4\pi$
+решена обобщённая задача на собственные значения~\eqref{eq:eig}.
+
+\begin{table}[H]
+\centering
+\caption{Оптимальная концентрация $\lambda_{\max}$ для $\up(x)$, $N=2$.}\label{tab:conc}
+\begin{tabular}{c|c}
+\hline
+$\Omega$ & $\lambda_{\max}$ \\
+\hline
+$\pi$   & 0.9578 \\
+$2\pi$  & 0.9996 \\
+$4\pi$  & 1.0000 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_05a_windows.pdf}
+\caption{Окна максимальной концентрации при трёх $\Omega$.}\label{fig:conc_win}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig_05b_concentration.pdf}
+\caption{Зависимость $\lambda_{\max}$ от полосы~$\Omega$.}\label{fig:conc_curve}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 6. Фронт Парето}
+
+Для $\up(x)$ при $N=1,2,3$ прослежен фронт Парето
+в~координатах $(J_1, J_3)$ при варьировании весового параметра~$\mu$
+в~смешанном функционале~$J_5$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_06_pareto.pdf}
+\caption{Фронт Парето: ENBW~($J_1$) vs максимум боковых лепестков~($J_3$).}\label{fig:pareto}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection{Пример 7. Сравнение с классическими окнами}
+
+Вычислены метрики~$J_1$ и~$J_3$ для классических окон
+(Ханн, Хэмминг, Блэкман, Кайзер) и~ENBW-оптимальных АФ-окон.
+
+\begin{table}[H]
+\centering
+\caption{Сравнение оконных функций.}\label{tab:comparison}
+\begin{tabular}{l|cc}
+\hline
+Окно & ENBW ($J_1$) & Макс. лепесток, дБ ($J_3$) \\
+\hline
+Ханн         & 0.7500 & $-31.5$ \\
+Хэмминг      & 0.6814 & $-42.7$ \\
+Блэкман      & 0.8634 & $-58.1$ \\
+Кайзер($\beta{=}8$) & 0.8329 & $-58.7$ \\
+\hline
+$\up$, $N{=}2$ (ENBW-опт.)      & 0.5687 & $-13.2$ \\
+$\ha_{1.5}$, $N{=}2$ (ENBW-опт.) & 0.2953 & $-13.5$ \\
+$\fup_1$, $N{=}2$ (ENBW-опт.)   & 0.3883 & $-12.5$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_07_comparison.pdf}
+\caption{Сравнение окон в координатах (ENBW, макс.~лепесток).
+  Кружки~--- классические, звёзды~--- АФ-оптимальные.}\label{fig:comparison}
+\end{figure}
+
+\begin{rem}
+ENBW-оптимальные АФ-окна дают существенно лучшее ENBW,
+но~уровень боковых лепестков~$J_3$ при этом хуже,
+поскольку критерий~$J_1$ его не штрафует.
+Для одновременного улучшения~$J_1$ и~$J_3$ следует
+использовать смешанный критерий~$J_5$ (пример~6)
+или Чебышёвский критерий~$J_3$ (пример~4).
+\end{rem}
+
+%====================================================================
+\section{Заключение}\label{sec:conclusion}
+%====================================================================
+
+Предложено семейство из пяти функционалов качества оконных функций,
+каждый из которых оптимизируется в~классе линейных комбинаций
+атомарных функций и~их чётных производных.
+\begin{itemize}
+  \item $J_1$ (ENBW) решается в~замкнутой форме
+        через рациональную матрицу Грама.
+  \item $J_2$ (спад) имеет значение~$-\infty$ для любого АФ-окна;
+        для $\sigma_n$ даётся точная связь порядка сплайна и~скорости спада.
+  \item $J_3$ (лепестки) сводится к~полубесконечному ЛП
+        с~чебышёвским равноуклонением.
+  \item $J_4$ (концентрация) приводит к~обобщённой задаче
+        на~собственные значения.
+  \item $J_5$ (смешанный) описывает фронт Парето.
+\end{itemize}
+Доказана сходимость оптимальных сплайн-окон к~АФ-окнам
+со~скоростью~$O(a^{-n})$.
+
+Перспективы: обобщение на двумерные окна (обработка изображений),
+адаптивные окна с~переменными параметрами.
+
+%====================================================================
+\begin{thebibliography}{99}
+%====================================================================
+
+\bibitem{kravchenko1989}
+  В.\,Ф.~Кравченко, В.\,А.~Рвачёв, В.\,Л.~Рвачёв.
+  Построение новых окон для обработки сигналов
+  на основе атомарных функций~//
+  Докл. АН УССР. Сер.~А.~--- 1989.~--- №\,6.~--- С.\,78--81.
+
+\bibitem{rvachev2003}
+  В.\,Л.~Рвачёв.
+  Теория $R$-функций и некоторые её приложения.~---
+  Киев: Наук.~думка, 1982.~--- 551\,с.
+
+\bibitem{slepian1978}
+  D.~Slepian.
+  Prolate spheroidal wave functions, Fourier analysis, and
+  uncertainty~--- V: The discrete case~//
+  Bell System Technical Journal.~--- 1978.~--- Vol.\,57.~--- P.\,1371--1430.
+
+\bibitem{harris1978}
+  F.\,J.~Harris.
+  On the use of windows for harmonic analysis
+  with the discrete Fourier transform~//
+  Proc.~IEEE.~--- 1978.~--- Vol.\,66, №\,1.~--- P.\,51--83.
+
+\bibitem{nuttall1981}
+  A.\,H.~Nuttall.
+  Some windows with very good sidelobe behavior~//
+  IEEE Trans.~ASSP.~--- 1981.~--- Vol.\,29, №\,1.~--- P.\,84--91.
+
+\bibitem{pywaf}
+  Библиотека \texttt{pywaf}~--- вычисление атомарных функций.
+
+\end{thebibliography}
+
+\end{document}

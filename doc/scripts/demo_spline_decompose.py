@@ -7,9 +7,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from waf.kernel import AtomicKernel as AK
-from waf import perfect_spline as ps
-from waf import decompose as dc
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import FDEIteration, perfect_spline, polynomial
+from pywaf import decompose as dc
 
 
 def save(path, header, *cols):
@@ -26,10 +26,11 @@ def main():
 
     # 1) sigma_n -> up
     x = np.linspace(-1.0, 1.0, 1201)
-    s0 = ps.sigma_up(x, n=0)
-    s1 = ps.sigma_up(x, n=1)
-    s2 = ps.sigma_up(x, n=2)
-    s3 = ps.sigma_up(x, n=3)
+    process = FDEIteration(polynomial.upm_spec(1))
+    s0 = process.evaluate(x, n=0)
+    s1 = process.evaluate(x, n=1)
+    s2 = process.evaluate(x, n=2)
+    s3 = process.evaluate(x, n=3)
     up = AK.up(x)
     save(
         os.path.join(out_dir, "sigma_up_demo.dat"),
@@ -70,7 +71,7 @@ def main():
     )
 
     print("sigma_n -> up max errors:")
-    for n, y, err in ps.sigma_up_convergence(x, [0, 1, 2, 3]):
+    for n, y, err in perfect_spline.convergence(polynomial.upm_spec(1), x, [0, 1, 2, 3]):
         print(f"  n={n}: {err:.3e}")
 
     print("x^2 decomposition error:",

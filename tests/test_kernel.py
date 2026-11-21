@@ -1,8 +1,9 @@
 """Регрессионные тесты ядра АФ (lock). Запуск: pytest tests/."""
 import numpy as np
-from waf import AtomicKernel as AK
-from waf import iterative as IT
-from waf import verify as V
+from pywaf import AtomicKernel as AK
+from pywaf import Wavelet
+from pywaf import iterative as IT
+from pywaf import verify as V
 
 
 def test_hupa_kernel_matches_iter():
@@ -76,7 +77,7 @@ def test_complex_wavelet_real_part_even():
 
 def test_modified_wavelet_closed_form():
     """Каскад prod_k m_mod(w/2^k) = sinc^{M-1}(w/2)*up_hat(w) (замкнутая форма)."""
-    from waf import ModifiedWavelet
+    from pywaf import ModifiedWavelet
     for M in (2, 3):
         W = ModifiedWavelet(M)
         w = np.linspace(-60, 60, 4001)
@@ -89,7 +90,7 @@ def test_modified_wavelet_closed_form():
 
 def test_modified_wavelet_vanishing_moments():
     """psi имеет РОВНО M нулевых моментов (m=0..M-1 ~0, m=M != 0)."""
-    from waf import ModifiedWavelet
+    from pywaf import ModifiedWavelet
     for M in (2, 3):
         mom = ModifiedWavelet(M).vanishing_moments(kmax=M, xspan=(-8, 8), nx=3201)
         assert np.max(np.abs(mom[:M])) < 1e-6, f"M={M}: первые {M} момента не нулевые"
@@ -98,7 +99,7 @@ def test_modified_wavelet_vanishing_moments():
 
 def test_modified_wavelet_window_not_orthonormal():
     """phi симметрична, КОМПАКТНА, но НЕ ортонормирована (окно, не базис)."""
-    from waf import ModifiedWavelet
+    from pywaf import ModifiedWavelet
     W = ModifiedWavelet(2)
     w = np.linspace(-20, 20, 401)
     assert np.max(np.abs(W.phi_f(w).imag)) < 1e-9          # phi_f вещественна (симметрия)
@@ -129,3 +130,12 @@ def test_normalization():
     ]
     for f, sup in cases:
         assert V.verify_normalization(f, sup)[0] < 1e-2
+
+
+def test_wavelet_gauss_legendre_matches_dense_trapezoid():
+    wavelet = Wavelet('meyer4')
+    x = np.linspace(-8, 8, 65)
+    for evaluate in (wavelet.phi, wavelet.psi):
+        reference = evaluate(x)
+        values = evaluate(x, N=256, quadrature='gauss')
+        np.testing.assert_allclose(values, reference, atol=1e-13, rtol=0)

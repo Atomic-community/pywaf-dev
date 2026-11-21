@@ -7,9 +7,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from waf.kernel import AtomicKernel as AK
-from waf import perfect_spline as ps
-from waf import decompose as dc
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import FDEIteration, polynomial
+from pywaf import decompose as dc
 
 
 def save(path, header, *cols):
@@ -115,6 +115,9 @@ def main():
     out_dir = os.path.join(os.path.dirname(__file__), "..", "data")
     os.makedirs(out_dir, exist_ok=True)
 
+    def evaluate_family(spec, x, n):
+        return FDEIteration(spec, n_grid=4097).evaluate(x, n=n)
+
     x_unit = np.linspace(-1.2, 1.2, 601)
     x_fup2 = np.linspace(-2.6, 2.6, 801)
     x_fip32 = np.linspace(-1.7, 1.7, 701)
@@ -123,7 +126,7 @@ def main():
     # 3.4 up_m
     make_sigma_data(
         out_dir, "upm", x_unit,
-        sigma_fn=lambda xx, n: ps.sigma_upm(xx, n=n, m=2, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.upm_spec(2), xx, n),
         target_fn=lambda xx: AK.upm(xx, m=2),
     )
     make_mono_data(out_dir, "upm", lambda z: AK.upm(np.asarray(z), m=2))
@@ -132,7 +135,7 @@ def main():
     # 3.5 h_a
     make_sigma_data(
         out_dir, "ha", x_unit,
-        sigma_fn=lambda xx, n: ps.sigma_ha(xx, n=n, a=3, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.chan_spec(3, 1), xx, n),
         target_fn=lambda xx: AK.ha(xx, a=3),
     )
     make_mono_data(out_dir, "ha", lambda z: AK.ha(np.asarray(z), a=3))
@@ -141,7 +144,7 @@ def main():
     # 3.6 Xi_n (here n=2)
     make_sigma_data(
         out_dir, "xin", x_unit,
-        sigma_fn=lambda xx, n: ps.sigma_chan(xx, n=n, a=3, order_n=2, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.chan_spec(3, 2), xx, n),
         target_fn=lambda xx: AK.xin(xx, n=2),
     )
     make_mono_data(out_dir, "xin", lambda z: AK.xin(np.asarray(z), n=2))
@@ -149,7 +152,7 @@ def main():
     # 3.7 fup_n (here n=2)
     make_sigma_data(
         out_dir, "fupn", x_fup2,
-        sigma_fn=lambda xx, n: ps.sigma_fupn(xx, n=n, n_param=2, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.fupn_spec(2), xx, n),
         target_fn=lambda xx: AK.fupn(xx, n=2),
     )
     make_mono_data(out_dir, "fupn", lambda z: AK.fupn(np.asarray(z), n=2))
@@ -157,23 +160,23 @@ def main():
     # 3.8 ch_{a,n} (a=3, n=2)
     make_sigma_data(
         out_dir, "chan", x_unit,
-        sigma_fn=lambda xx, n: ps.sigma_chan(xx, n=n, a=3, order_n=2, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.chan_spec(3, 2), xx, n),
         target_fn=lambda xx: AK.chan(xx, a=3, n=2),
     )
     make_mono_data(out_dir, "chan", lambda z: AK.chan(np.asarray(z), a=3, n=2))
 
-    # 3.9 fip_{a,n}: use sigma for generating h_a operator (a=3)
+    # 3.9 fip_{a,n}: use the h_a iteration as the generating operator (a=3)
     make_sigma_data(
         out_dir, "fipan", x_fip32,
-        sigma_fn=lambda xx, n: ps.sigma_ha(xx, n=n, a=3, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.chan_spec(3, 1), xx, n),
         target_fn=lambda xx: AK.fipan(xx, a=3, n=2),
     )
     make_mono_data(out_dir, "fipan", lambda z: AK.fipan(np.asarray(z), a=3, n=2))
 
-    # 3.10 fp_{m,n}: use sigma for generating up_m operator (m=2)
+    # 3.10 fp_{m,n}: use the up_m iteration as the generating operator (m=2)
     make_sigma_data(
         out_dir, "fpmn", x_fpm22,
-        sigma_fn=lambda xx, n: ps.sigma_upm(xx, n=n, m=2, n_grid=4097),
+        sigma_fn=lambda xx, n: evaluate_family(polynomial.upm_spec(2), xx, n),
         target_fn=lambda xx: AK.fpmn(xx, m=2, n=2),
     )
     make_mono_data(out_dir, "fpmn", lambda z: AK.fpmn(np.asarray(z), m=2, n=2))

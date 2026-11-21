@@ -7,7 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.integrate import quad
 from math import comb
-from waf.kernel import AtomicKernel as AK
+from pywaf.kernel import AtomicKernel as AK
 
 matplotlib.rcParams.update({'font.family': 'serif', 'mathtext.fontset': 'cm'})
 FLOOR = 1e-16
@@ -311,7 +311,7 @@ def make_plot2(xs, eps_fd, eps_int, fname):
 
 # ── §3.17  g_{kappa,h}(x), kappa=3, h=1 ─────────────────────────────────────
 print("3.17 g_{kappa,h}(x), kappa=3, h=1...")
-from waf.iterative import gkh as gkh_func
+from pywaf.iterative import gkh as gkh_func
 
 kap, hh = 3.0, 1.0
 arg_c = 2 * kap * hh / 3
@@ -342,7 +342,7 @@ make_plot2(xs_g, eps_fd_g, eps_it_g, 'verify_gkh.pdf')
 
 # ── §3.18  la(x) ──────────────────────────────────────────────────────────────
 print("3.18 la(x)...")
-from waf.iterative import la_func
+from pywaf.iterative import la_func
 
 _xs_la = np.linspace(-0.85*np.pi, 0.85*np.pi, 600)
 _ys_la, _dy_la = la_func(_xs_la)

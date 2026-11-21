@@ -14,10 +14,10 @@ import numpy as np
 # Ensure waf package is importable
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
-from waf.kernel import AtomicKernel as AK
-from waf import window
-from waf.wavelet import Wavelet
-from waf import iterative
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import window
+from pywaf.wavelet import Wavelet
+from pywaf import iterative
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data')
 os.makedirs(OUT, exist_ok=True)

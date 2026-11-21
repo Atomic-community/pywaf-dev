@@ -4,7 +4,7 @@ from itertools import product
 import numpy as np
 import pytest
 
-from waf import AtomicKernel, TensorAtom
+from pywaf import AtomicKernel, TensorAtom
 
 
 def test_up_tensor_exact_grid():

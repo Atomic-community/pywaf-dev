@@ -1,0 +1,298 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[english,russian]{babel}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{hyperref}
+
+\definecolor{proofblue}{RGB}{0,0,139}
+
+\geometry{margin=25mm}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{1.25em}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!40!black,
+  urlcolor=magenta!70!black
+}
+
+\renewcommand{\tablename}{Таблица}
+\newcommand{\Fup}{\operatorname{Fup}}
+
+\begin{document}
+\selectlanguage{russian}
+
+{%
+\newcount\myhours\newcount\myminutes
+\myhours=\numexpr\time/60\relax
+\myminutes=\numexpr\time-\myhours*60\relax
+\color{proofblue}\footnotesize\itshape
+Generated on \today\ \the\myhours:\ifnum\myminutes<10 0\fi\the\myminutes
+}
+
+\begin{center}
+{\small Доклады Академии наук СССР\\
+1989. Том 306, № 1, с.~78--81}
+\end{center}
+
+\vspace{1em}
+
+\noindent УДК 621.391 \hfill \textbf{МАТЕМАТИЧЕСКАЯ ФИЗИКА}
+
+\begin{center}
+\textbf{В.\,Ф. КРАВЧЕНКО, В.\,А. РВАЧЕВ, АКАДЕМИК АН УССР В.\,Л. РВАЧЕВ}
+
+\vspace{0.8em}
+{\Large\bfseries ПОСТРОЕНИЕ НОВЫХ ОКОН ДЛЯ ОБРАБОТКИ СИГНАЛОВ\\
+НА ОСНОВЕ АТОМАРНЫХ ФУНКЦИЙ}
+\end{center}
+
+\noindent
+1.\ В настоящей работе изложен и обоснован новый подход применения атомарных
+функций~\cite{r1,r2,r3,r4} к задачам весовой обработки сигналов для построения окон
+с требуемыми свойствами. Построению оконных функций и их изучению посвящено
+много работ~\cite{r5,r6,r7,r8,r9,r10,r11,r12}. Известно, что совмещенные методы
+обработки рядов наблюдений включают в себя процедуру сглаживания оценок во
+временной или частотной области. Большое количество предложенных окон дает
+возможность выбора окна, наиболее соответствующего задаче исследования. Вместе
+с тем, используя бесконечно дифференцируемые финитные функции~\cite{r2},
+можно построить семейство весовых окон с новыми положительными свойствами.
+
+\noindent
+2.\ Пусть требуется вычислить преобразование Фурье сигнала $u(t)$:
+\begin{equation}
+u(\lambda)=\int\limits_{-\infty}^{\infty} u(t)e^{i\lambda t}\,dt,
+\end{equation}
+а сигнал $u(t)$ известен только при $-1<t<1$. Оценку $u(\lambda)$ целесообразно
+определить по формуле
+\begin{equation}
+u_W(\lambda)=\int\limits_{-1}^{1} W(t)u(t)e^{i\lambda t}\,dt,
+\end{equation}
+где $W(t)$ --- временное окно, которое удовлетворяет следующим условиям:
+\begin{equation}
+W(t)=0 \quad \text{при } |t|>1, \qquad W(0)=1, \qquad W(-t)=W(t).
+\end{equation}
+
+\noindent Пусть
+\begin{equation}
+W(\lambda)=\int\limits_{-1}^{1} e^{i\lambda t}W(t)\,dt
+=\int\limits_{-1}^{1} W(t)\cos\lambda t\,dt.
+\end{equation}
+
+Для выбора окна $W(t)$, наиболее приемлемого при решении конкретной задачи
+обработки сигналов, необходимо иметь многопараметрическое семейство оконных
+функций, с тем чтобы оптимальным выбором параметров обеспечить нужные
+физические характеристики~\cite{r5} (например, эквивалентная шумовая полоса,
+корреляция перекрывающихся участков, паразитная амплитудная модуляция,
+максимальные потери преобразований, максимальный уровень боковых лепестков
+и др.). Бесконечная дифференцируемость оконной функции $W(t)$ обеспечивает
+скорость спада боковых лепестков. Пусть наблюдаемый сигнал представляет собой
+сигнал и шум: $u(t)=u_1(t)+u_2(t)$. Причем
+\[
+\operatorname{supp}\widetilde u_1(\lambda)\subset[-a,a], \qquad
+\int\limits_{-a}^{a}\left|\widetilde u_1'(\lambda)\right|^2\,d\lambda \le M_1,
+\]
+где
+\[
+\widetilde u_1(\lambda)=\int\limits_{-\infty}^{\infty} e^{i\lambda t}u_1(t)\,dt,
+\qquad \widetilde u_1(\lambda)\in C_1(\mathbb{R}),
+\]
+\[
+\operatorname{supp}u_2(t)\subset[-1,1], \qquad
+\int\limits_{-1}^{1} \left|u_2(t)\right|^2\,dt \le M_2.
+\]
+Тогда
+\begin{equation}
+\begin{aligned}
+\left|\widetilde u_1(\lambda)-\int\limits_{-1}^{1} e^{i\lambda t}W(t)u(t)\,dt\right|^2
+&= \Biggl|\Biggl(\widetilde u_1(\lambda)-\int\limits_{-1}^{1} e^{i\lambda t}u_1(t)W(t)\,dt\Biggr)
+-\int\limits_{-1}^{1} e^{i\lambda t}W(t)u_2(t)\,dt\Biggr|^2 \\
+&\le 2\left|\widetilde u_1(\lambda)-\int\limits_{-1}^{1} e^{i\lambda t}u_1(t)W(t)\,dt\right|^2
++2\left|\int\limits_{-1}^{1} e^{i\lambda t}W(t)u_2(t)\,dt\right|^2 \\
+&\le 2\left|\frac{1}{2}\int\limits_{-a}^{a}\widetilde u_1'(\xi)\operatorname{sign}(\xi-\lambda)\,d\xi
+-\int\limits_{-a}^{a}u_1(\xi)\widetilde W(\xi-\lambda)\,d\xi\right|^2 \\
+&\qquad + 2\int\limits_{-1}^{1} W^2(t)\,dt \int\limits_{-1}^{1} u_2^2(t)\,dt \\
+&\le 2\left|\int\limits_{-a}^{a}\left(\frac{1}{2}\operatorname{sign}(\xi-\lambda)
+-\int\limits_{\lambda}^{\xi} \widetilde W(\eta-\lambda)\,d\eta\right)\widetilde u_1'(\xi)\,d\xi\right|^2 \\
+&\qquad + 2M_2\int\limits_{-1}^{1} W^2(t)\,dt \\
+&\le 2M_1\int\limits_{-a}^{a}
+\left|\frac{1}{2}\operatorname{sign}(\xi-\lambda)-\int\limits_{\lambda}^{\xi}\widetilde W(\eta-\lambda)\,d\eta\right|^2\,d\xi \\
+&\qquad + 2M_2\int\limits_{-1}^{1} W^2(t)\,dt \\
+&= J(W).
+\end{aligned}
+\end{equation}
+
+Пусть $W(t)=\alpha_0 h(t)+\alpha_1 h''(t)+\alpha_2 h^{(IV)}(t)+\dots$ Тогда
+$\widetilde W(\eta)=\widetilde h(\eta)(\alpha_0-\alpha_1\eta^2+\alpha_2\eta^4-\dots)$.
+Поскольку моменты $h(t)$ известные рациональные числа, то
+$\widetilde h(\eta)=1+c_1\eta^2+c_2\eta^4+\dots$, где $c_1,c_2,\dots$ --- известные
+рациональные числа. Минимизируя $J(W)$, что сводится к решению линейной
+алгебраической системы (ЛАС), находим $\alpha_k$. $h''(t)$, $h^{(IV)}(t)$ и т.\,д.
+выражаются в силу функционально-дифференциального уравнения (ФДУ) через $h(t)$.
+
+\noindent
+3.\ Приведем примеры некоторых окон $W_1$, $W_2$, $W_3$, построенных на основе
+атомарных функций~\cite{r2}.
+
+\begin{table}[H]
+\centering
+\caption{Атомарные окна}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{
+  >{\centering\arraybackslash}p{0.16\textwidth}
+  >{\centering\arraybackslash}p{0.23\textwidth}
+  >{\centering\arraybackslash}p{0.23\textwidth}
+  >{\centering\arraybackslash}p{0.16\textwidth}
+  >{\centering\arraybackslash}p{0.14\textwidth}
+}
+\toprule
+Атомарные окна &
+\begin{tabular}[c]{@{}c@{}}Максимальный уро-\\вень боковых ле-\\пестков, дБ\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}Скорость спада бо-\\ковых лепестков,\\дБ/октава\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}Полоса по уровню\\6 дБ\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}Паразитная\\АМ, дБ\end{tabular} \\
+\midrule
+$W_1$ & $-51$ & $-\infty$ & $2{,}54$ & $0{,}84$ \\
+$W_2$ & $-51$ & $-\infty$ & $2{,}35$ & $1{,}07$ \\
+$W_3$ & $-61$ & $-\infty$ & $2{,}35$ & $1{,}05$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Рассмотрим окно вида
+\[
+W_1(t)=\gamma\left(h_{1,s}(t)+\frac{1}{121}h_{1,s}''(t)\right), \qquad \gamma=1{,}0696,
+\]
+где атомарная функция
+\[
+\begin{aligned}
+h_{1,s}(t)
+&=\frac{1}{2\pi}\int\limits_{-\infty}^{\infty}
+e^{i\lambda t}\rho \\
+&\qquad \times \prod\limits_{k=1}^{\infty}
+\frac{\sin\!\bigl(\lambda(2/3)^k\cdot0{,}5\bigr)}{\lambda(2/3)^k\cdot0{,}5}\,d\lambda.
+\end{aligned}
+\]
+Приближенная формула для $W_1(t)$ имеет вид
+\[
+W_1(t)=0{,}5537+0{,}3628\cos\pi t+0{,}0835\cos2\pi t+0{,}0135\cos4\pi t-0{,}00132\cos5\pi t.
+\]
+Для окна $W_2(t)$:
+\[
+W_2(t)=\alpha\bigl(\Fup_1(3/4\cdot t)+0{,}0036\Fup_1''(3/4\cdot t)\bigr),
+\]
+где $\alpha=(\Fup_1(0)+0{,}036\Fup''(0))^{-1}$. $\Fup_1$ определен следующим образом:
+\[
+\begin{aligned}
+\Fup_1(t)
+&=\frac{1}{2\pi}\int\limits_{-\infty}^{\infty}
+e^{i\lambda t}\left(\frac{\sin\lambda/4}{\lambda/4}\right) \\
+&\qquad \times \prod\limits_{j=3}^{\infty}
+\frac{\sin\lambda 2^{-j}}{\lambda 2^{-j}}\,d\lambda.
+\end{aligned}
+\]
+Для окна $W_3(t)$:
+\[
+W_3(t)=\gamma\Bigl(h_{1,5}(t)+1{,}790509\cdot10^{-2}h_{1,5}''(t)
++9{,}326176\cdot10^{-5}h_{1,5}^{(IV)}(t)
++1{,}190702\cdot10^{-7}h_{1,5}^{(VI)}(t)\Bigr).
+\]
+Здесь $\gamma$ выбирается из условия того, что $W_3(0)=1$. В табл.~1 определены
+некоторые характеристики приведенных выше атомарных окон.
+
+Отметим, что, например, у окна $W_1(t)$ когерентное усиление $0{,}55$,
+эквивалентная шумовая полоса (бин) $1{,}23$, максимальные потери преобразования
+$1{,}74$. Эти характеристики окон значительно лучше, чем у приведенных окон
+в~\cite{r4}. Как известно~\cite{r2}, атомарные функции (в том числе $h_{1,s}(t)$,
+$\Fup_1(t)$) могут быть разложены в быстро сходящийся ряд, их производные равны
+линейным комбинациям сдвигов сжатий этих функций.
+
+\noindent
+4.\ Развитый и обоснованный в работе подход к анализу построения новых окон
+для обработки сигналов на основе атомарных функций принципиально отличается
+от известных методов~\cite{r4}. Основная особенность рассмотренного здесь подхода
+состоит в использовании впервые основных аппроксимационных свойств атомарных
+функций. Идеи, изложенные здесь, могут быть распространены на ряд прикладных
+задач, связанных с построением временных окон для гармонического анализа
+сигналов, по всем основным физическим параметрам не уступающих ранее известным
+окнам и по ряду параметров даже превосходящих, а также на разработку методик
+построения окон, обладающих лучшими характеристиками.
+
+\begin{flushright}
+Поступило\\
+10 III 1988
+\end{flushright}
+
+\begin{thebibliography}{12}
+
+\bibitem{r1}
+Рвачев В.\,Л.
+Теория Д-функций и некоторые ее приложения.
+Киев: Наук.\ думка, 1982. 551~с.
+
+\bibitem{r2}
+Рвачев В.\,Л., Рвачев В.\,А.
+Неклассические методы теории приближений в краевых задачах.
+Киев: Наук.\ думка, 1979. 196~с.
+
+\bibitem{r3}
+Кравченко В.\,Ф., Рвачев В.\,Л., Шкварко Ю.\,В. //
+ДАН, 1987, т.~295, №~3, с.~594--596.
+
+\bibitem{r4}
+Рвачев В.\,А.
+Тр.\ Междунар.\ конф.\ по теории приближения функций.
+М.: Наука, 1987, с.~375--377.
+
+\bibitem{r5}
+Хэррис Ф.\,Дж. //
+Тр.\ Ин-та инж.\ по электротехн.\ и радиоэлектрон.,
+1978, т.~66, №~1, с.~60--98.
+
+\bibitem{r6}
+Кей С.\,М., Март С.\,Л. //
+Там же, 1981, т.~69, №~11, с.~5--51.
+
+\bibitem{r7}
+Андерсен Т.
+Статистический анализ временных рядов.
+М.: Мир, 1980. 536~с.
+
+\bibitem{r8}
+Бриллинджер Д.
+Временные ряды. Обработка данных и теория.
+М.: Мир, 1982. 428~с.
+
+\bibitem{r9}
+Отнес Р., Эноксон Л.
+Прикладной анализ временных рядов.
+М.: Мир, 1982. 168~с.
+
+\bibitem{r10}
+Журбенко И.\,Г.
+Спектральный анализ временных рядов.
+М.: Изд-во МГУ, 1982. 168~с.
+
+\bibitem{r11}
+Журбенко И.\,Г.
+Анализ стационарных и однородных случайных систем.
+М.: Изд-во МГУ, 1987. 239~с.
+
+\bibitem{r12}
+Томсон Дж. //
+Тр.\ Ин-та инж.\ по электротехн.\ и радиоэлектрон.,
+1982, т.~70, №~9, с.~171--219.
+
+\end{thebibliography}
+
+\end{document}
