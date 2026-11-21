@@ -1,5 +1,5 @@
 % =============================================================
-%  PyWAF v1.0.0 — Руководство пользователя
+%  PyWAF v1.0.1 — Руководство пользователя
 % =============================================================
 \documentclass[12pt]{extreport}
 
@@ -311,7 +311,7 @@
 
 % =============================================================
 \title{%
-  \textbf{Библиотека PyWAF v1.0.0}\\[6pt]
+  \textbf{Библиотека PyWAF v1.0.1}\\[6pt]
   Атомарные функции и вейвлеты в Python\\[12pt]
   \large Руководство пользователя и техническое описание%
 }
@@ -355,20 +355,16 @@
 
 \section{Установка и зависимости}\label{sec:install}
 
-Требования: Python~$\geq$~3.8, NumPy~$\geq$~1.20.
+Требования: Python~$\geq$~3.10, NumPy~$\geq$~2.0, SciPy~$\geq$~1.12.
 
-\begin{lstlisting}[numbers=none]
-pip install pywaf
-\end{lstlisting}
-
-Или из исходников:
+Установите текущую редакцию из каталога исходников:
 \begin{lstlisting}[numbers=none]
 cd pywaf-1.0.0
 pip install .
 \end{lstlisting}
 
-Библиотека не использует SciPy и других тяжёлых зависимостей~---
-все вычисления реализованы на чистом NumPy.
+Библиотека использует NumPy и SciPy. Дополнительные возможности устанавливаются
+через extras \code{fast}, \code{symbolic}, \code{certified} и \code{exact}.
 
 \section{Быстрый старт}\label{sec:quickstart}
 
@@ -376,7 +372,7 @@ pip install .
                     label=lst:quickstart]
 import numpy as np
 import matplotlib.pyplot as plt
-from waf import AtomicKernel as AK
+from pywaf import AtomicKernel as AK
 
 x = np.linspace(-1, 1, 500)
 y = AK.up(x)
@@ -792,8 +788,8 @@ def up(cls, x, nsum=100, nprod=10):
 \begin{lstlisting}[caption={Совершенные сплайны $\sigma_n$ и проверка сходимости к $\up$},
                     label=lst:sigma_up]
 import numpy as np
-from waf import perfect_spline as ps
-from waf.kernel import AtomicKernel as AK
+from pywaf import perfect_spline as ps
+from pywaf.kernel import AtomicKernel as AK
 
 x = np.linspace(-1, 1, 1201)
 s0 = ps.sigma_up(x, n=0)
@@ -929,8 +925,8 @@ for n, _, err in ps.sigma_up_convergence(x, [0, 1, 2, 3]):
 \begin{lstlisting}[caption={Разложение $x^2$ и $e^x$ по сдвигам $\up(x-kh)$},
                     label=lst:decompose_up]
 import numpy as np
-from waf.kernel import AtomicKernel as AK
-from waf import decompose as dc
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import decompose as dc
 
 poly = dc.decompose_polynomial_by_shifts(
     degree=2, phi=AK.up, h=0.25,
@@ -1285,8 +1281,8 @@ $\fup_4(0)=\tfrac{3143}{5400}\approx0{,}582$.
 \begin{lstlisting}[caption={Пример: разложение $x^3$ по сдвигам $\fup_3(x-k/8)$},
                     label=lst:decompose_fup]
 import numpy as np
-from waf.kernel import AtomicKernel as AK
-from waf import decompose as dc
+from pywaf.kernel import AtomicKernel as AK
+from pywaf import decompose as dc
 
 n = 3
 phi = lambda z: AK.fupn(z, n=n)
@@ -2291,7 +2287,7 @@ $\varepsilon(x) = |y'(x) - R[y](x)|$ (или $|y''(x) - R[y](x)|$
                     label=lst:verify_up]
 import numpy as np
 from scipy.integrate import fixed_quad
-from waf import AtomicKernel as AK
+from pywaf import AtomicKernel as AK
 
 def up_scalar(x):
     """up(x) для скалярного аргумента (в т.ч. комплексного)."""
@@ -2344,7 +2340,7 @@ $\sim10^{-14}$, ИТ~--- $\sim10^{-12}$.
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.integrate import quad
-from waf import AtomicKernel as AK
+from pywaf import AtomicKernel as AK
 
 # Коэффициенты Фурье вычисляются один раз
 _idx = np.arange(1, 101, dtype=float)
@@ -2889,7 +2885,7 @@ filt = wav.filter(N=32)
 \begin{lstlisting}[caption={Декомпозиция тестового сигнала},
                     label=lst:decomp]
 import numpy as np
-from waf.wavelet import Wavelet
+from pywaf.wavelet import Wavelet
 
 wav = Wavelet('up')
 filt = wav.filter(32)
@@ -3140,7 +3136,7 @@ $y'(x) = \lambda\,y(x) + \sum c_k\,y(a_k x + b_k)$
 \begin{lstlisting}[caption={Вычисление нескольких АФ и их производных},
                     label=lst:ex_af]
 import numpy as np
-from waf import AtomicKernel as AK
+from pywaf import AtomicKernel as AK
 
 x = np.linspace(-1, 1, 500)
 
@@ -3163,7 +3159,7 @@ y_fup = AK.fupn(x_fup, n=2)
 \begin{lstlisting}[caption={Применение окна up к сигналу},
                     label=lst:ex_window]
 import numpy as np
-from waf import window
+from pywaf import window
 
 # Генерация окна
 N = 256
@@ -3185,7 +3181,7 @@ spectrum = np.abs(np.fft.rfft(windowed))
 \begin{lstlisting}[caption={Полный пример вейвлет-декомпозиции},
                     label=lst:ex_wavelet]
 import numpy as np
-from waf.wavelet import Wavelet
+from pywaf.wavelet import Wavelet
 
 # Создание вейвлета
 wav = Wavelet('meyer4')
@@ -3206,7 +3202,7 @@ print('dec_hi:', filt['dec_hi'][:5], '...')
 \begin{lstlisting}[caption={Сравнение двух методов вычисления $\up(x)$},
                     label=lst:ex_compare]
 import numpy as np
-from waf import AtomicKernel as AK, iterative
+from pywaf import AtomicKernel as AK, iterative
 
 x = np.linspace(-0.99, 0.99, 2001)
 

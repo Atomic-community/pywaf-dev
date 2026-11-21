@@ -72,8 +72,8 @@ class FDEIteration:
                 raise ValueError('A custom initial function is supported only by the cascade backend')
             from . import iterative
             values, derivative = iterative.iterate_af(
-                self.terms,
-                self.support,
+                self.spec if isinstance(self.spec, FDESpec) else FDESpec(
+                    self.terms, self.support, order=self.order, kappa_sq=self.kappa_sq),
                 n_iter=n,
                 x_out=self._grid(),
                 normalize=self.normalize,
@@ -124,7 +124,7 @@ class FDEIteration:
             values, _, _ = self.perfect_splines(n, method='iterative')
             representation = FastAF(
                 self._grid(), values, self.support,
-                fde_terms=self.terms, fde_order=self.order,
+                fde_terms=self.terms, fde_order=self.order, kappa_sq=self.kappa_sq,
                 normalization=self.normalize)
         else:
             raise ValueError("method must be 'cascade' or 'iterative'")

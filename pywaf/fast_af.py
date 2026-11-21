@@ -120,7 +120,7 @@ class FastAF:
     """
 
     def __init__(self, x, vals, support, *, fde_terms=None, fde_order=None,
-                 normalization=None):
+                 normalization=None, kappa_sq=0):
         """Build a spline on a uniformly spaced grid."""
         x = np.asarray(x, dtype=float)
         cs = CubicSpline(x, vals)
@@ -133,6 +133,7 @@ class FastAF:
         self.fde_terms = fde_terms
         self.fde_order = fde_order
         self.normalization = normalization
+        self.kappa_sq = kappa_sq
 
     @property
     def support(self):
@@ -189,6 +190,8 @@ class FastAF:
             for scale, shift, coefficient in self.fde_terms:
                 result += coefficient*scale**(derivative-self.fde_order)*self.derivative(
                     scale*points+shift, derivative-self.fde_order)
+            if self.kappa_sq:
+                result -= self.kappa_sq*self.derivative(points, derivative-2)
             return self._restore_shape(result.reshape(-1), points)
         if derivative > 3:
             raise ValueError('Higher derivatives require FDE terms')
@@ -206,7 +209,7 @@ class FastAF:
         dx = coordinates-(self.x0+idx*self.h)
         y = np.zeros_like(coordinates)
         for coefficient in coefficients:
-            y = (y+coefficient[idx])*dx
+            y = y*dx+coefficient[idx]
         values = np.where((u >= 0) & (u < self.n-1), y, 0.0)
         return self._restore_shape(values, points)
 
@@ -232,7 +235,7 @@ class FastAF:
                                     quadrature=quadrature, quadrature_order=quadrature_order,
                                     initial=initial)
         return cls(x, samples, support, fde_terms=spec.terms, fde_order=spec.order,
-                   normalization=normalize)
+                   normalization=normalize, kappa_sq=spec.kappa_sq)
 
     # ── ФДУ книжных семейств: (rhs_fn, order, support) ─────────────
     @staticmethod

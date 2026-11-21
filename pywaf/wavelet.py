@@ -145,7 +145,7 @@ class Wavelet(AtomicKernel):
         return coef*dec_lo[::-1]
 
     def rec_hi(self, dec_lo, n, N):
-        coef = np.power(-np.ones(N), n+1)
+        coef = np.power(-np.ones(N), n+1+(N % 2))
         return coef*dec_lo
 
     def filter(self, N):

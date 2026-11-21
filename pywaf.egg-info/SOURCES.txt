@@ -53,6 +53,4 @@ tests/test_generalized_taylor.py
 tests/test_kernel.py
 tests/test_package_imports.py
 tests/test_release_regressions.py
-tests/test_solve_fde.py
-tests/test_subkernels.py
-tests/test_tensor_atom.py
+tests/test_review_regressions.py

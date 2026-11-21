@@ -57,7 +57,7 @@ def _mask_product(left, right):
     return {shift: coefficient for shift, coefficient in result.items() if coefficient}
 
 
-def _convolution_fde_terms(mother_terms, power, spline_scale, mother_scale):
+def _convolution_fde_terms(mother_terms, power, spline_scale, mother_scale, order=1):
     """Differentiate the spectral mask instead of prescribing a new FDE."""
     if mother_terms is None:
         return None
@@ -65,7 +65,7 @@ def _convolution_fde_terms(mother_terms, power, spline_scale, mother_scale):
     ratio = _ratio_mask(scale, 1.0/spline_scale)
     if ratio is None:
         return None
-    mask = {shift/mother_scale: mother_scale*coefficient
+    mask = {shift/mother_scale: mother_scale**order*coefficient
             for _, shift, coefficient in mother_terms}
     for _ in range(power):
         mask = _mask_product(mask, ratio)
@@ -583,14 +583,14 @@ def f_nm_spec(mother, n, m, mother_scale=None):
         spline = np.sinc(t/(n*np.pi))**(m+1)
         return spline*mother.spectrum(t/scale, nprod)
 
-    terms = _convolution_fde_terms(mother.fde_terms, m+1, n, scale)
+    terms = _convolution_fde_terms(mother.fde_terms, m+1, n, scale, mother.fde_order)
     return FamilySpec(
         spectrum=spectrum,
         support=(left, right),
         normalization='area',
         area=mother.area,
         fde_rhs=_rhs_from_terms(terms) if terms is not None else None,
-        fde_order=1,
+        fde_order=mother.fde_order,
         fde_terms=terms,
     )
 

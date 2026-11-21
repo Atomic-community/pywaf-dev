@@ -126,17 +126,23 @@ def _bits(precision):
 
 
 def fourier_controlled(atom, omega, *, atol, precision):
-    omega = np.asarray(omega, dtype=complex)
+    omega = np.asarray(omega, dtype=object)
     if not math.isfinite(atol) or atol <= 0:
         raise ValueError("atol must be finite and positive")
-    if np.any(~np.isfinite(omega)):
+    if any(not (math.isfinite(complex(w).real) and math.isfinite(complex(w).imag))
+           for w in omega.flat):
         raise ValueError("Fourier arguments must be finite")
     values = np.empty(omega.shape, dtype=complex)
     errors = np.empty(omega.shape, dtype=float)
     with _context_lock, ctx.workprec(_bits(precision)):
         model = _FourierProduct(atom, min(arb(atol) / 8, arb("1e-36")))
         for j in np.ndindex(omega.shape):
-            value = model.value(acb(omega[j]))
+            argument = omega[j]
+            if isinstance(argument, Fraction):
+                argument = acb(fmpq(argument.numerator, argument.denominator))
+            else:
+                argument = acb(argument)
+            value = model.value(argument)
             values[j] = complex(float(value.real.mid()), float(value.imag.mid()))
             errors[j] = math.nextafter(float((value - acb(values[j])).abs_upper()), math.inf)
     if np.any(~np.isfinite(errors) | (errors > atol)):
