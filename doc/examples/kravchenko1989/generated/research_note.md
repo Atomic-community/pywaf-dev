@@ -1,6 +1,6 @@
 # Kravchenko 1989 numerical reproduction
 
-The three printed profiles are sampled through `waf.window.Window` with continuous center normalization. The spectrum is scaled to its zero-frequency value for the sidelobe and bandwidth measurements.
+The three printed profiles are sampled through `pywaf.window.Window` with continuous center normalization. The spectrum is scaled to its zero-frequency value for the sidelobe and bandwidth measurements.
 
 ## Kernel checks
 - The printed Fourier-product for `h_{1,5}` matches modern `2*h_{1.5}(2x)` with max abs difference 4.441e-16.

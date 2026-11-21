@@ -254,7 +254,7 @@ def build_note(
     lines.append("# Kravchenko 1989 numerical reproduction")
     lines.append("")
     lines.append(
-        "The three printed profiles are sampled through `waf.window.Window` with continuous "
+        "The three printed profiles are sampled through `pywaf.window.Window` with continuous "
         "center normalization. The spectrum is scaled to its zero-frequency value for the "
         "sidelobe and bandwidth measurements."
     )

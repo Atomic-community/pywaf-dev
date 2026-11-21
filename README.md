@@ -1,8 +1,7 @@
 # pywaf
 
 Numerical tools for atomic functions, wavelets, and window functions. The
-distribution and the canonical Python import are both called `pywaf`. The
-former `waf` import remains as a transitional alias.
+distribution and the Python import are both called `pywaf`.
 
 ## Installation
 
@@ -39,7 +38,7 @@ exact = AtomicKernel.upm_dyadic([-1, 0, 1], level=1, exact=True)
 spline = FastAF.from_rhs(*FastAF.fde_up())
 ```
 
-The existing `AtomicKernel.up`, `window.up`, `waf.up`, and `GenWavelet.up`
+The existing `AtomicKernel.up`, `window.up`, `pywaf.up`, and `GenWavelet.up`
 entry points remain supported.
 
 ### Window normalization
@@ -311,8 +310,8 @@ RHS is rejected rather than silently ignored.
 
 The canonical implementation is organized into `pywaf.polynomial`,
 `pywaf.exponential`, `pywaf.trigonometric`, and `pywaf.composite`.
-`AtomicKernel` remains the common facade. The former `waf` package is only a
-transitional import alias.
+`AtomicKernel` remains the common facade. Import submodules through `pywaf`,
+for example `pywaf.dyadic` and `pywaf.verify`.
 
 When constructing `GenWavelet` from a custom generating function, use
 `support=radius` to bound its support by `[-radius, radius]`. The
@@ -348,6 +347,8 @@ error bounds depend on the growth of the supplied derivatives.
 
 ## Changes in 1.0.1
 
+- Removed the transitional `waf` package. Update imports to `pywaf` or
+  `pywaf.<module>`, including `pywaf.dyadic` and `pywaf.verify`.
 - Added exact grid evaluation of `up_m` and `fup_n` on dyadic grids and
   `h_a`, `fip_{a,n}`, and all positive integer orders of `ch_{a,n}` on
   integer-base grids. Added `FastAF` spline evaluation from functional differential equations.

@@ -11,7 +11,7 @@ import sys
 import os
 import numpy as np
 
-# Ensure waf package is importable
+# Ensure pywaf package is importable
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
 from pywaf.kernel import AtomicKernel as AK

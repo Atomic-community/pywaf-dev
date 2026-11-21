@@ -6,3 +6,4 @@ include tests/test_advanced_pantograph.py
 include tests/test_fde_evaluation.py
 include tests/test_exact_decomposition.py
 include tests/test_generalized_taylor.py
+include tests/test_package_imports.py

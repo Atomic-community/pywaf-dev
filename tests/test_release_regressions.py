@@ -2,7 +2,6 @@ import numpy as np
 import pytest
 
 import pywaf
-import waf
 from pywaf import (
     AtomicKernel, FDE, FDESpec, FDEIteration, FastAF, GenWavelet, Wavelet,
     iterative, polynomial, window,
@@ -116,7 +115,7 @@ def test_sample_up_window_preserves_normalization_and_legacy_export():
         values = window.sample_up_window(101, mode=mode)
         assert values.shape == (101,)
         np.testing.assert_array_equal(values, window.up(101, mode=mode))
-        np.testing.assert_array_equal(values, waf.up(101, mode=mode))
+        np.testing.assert_array_equal(values, pywaf.up(101, mode=mode))
     assert np.max(window.sample_up_window(101)) == 1.0
 
 
