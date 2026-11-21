@@ -10,6 +10,8 @@ eval_psi) строит σ_n ≈ AF на равномерной сетке из �
 
 Зависимости: numpy + scipy (сборка); numba опционально (ускорение вычисления).
 """
+import math
+
 import numpy as np
 
 from .fde import _unset_normalization, _normalization
@@ -134,6 +136,20 @@ class FastAF:
         self.fde_order = fde_order
         self.normalization = normalization
         self.kappa_sq = kappa_sq
+        self.fde_multiplier = 1.0
+        if normalization == 'area' and fde_terms is not None:
+            from scipy.special import roots_legendre
+            # Integrate x**order P(D)f by parts to recover the common
+            # multiplier introduced by area normalization of the cascade.
+            nodes, weights = roots_legendre(max(8, (fde_order+5)//2))
+            points = ((x[:-1, None]+x[1:, None])/2 + h*nodes/2).ravel()
+            weights = np.tile(weights*h/2, len(x)-1)
+            rhs = sum(c*self(a*points+b) for a, b, c in fde_terms)
+            moment = weights @ (points**fde_order*rhs)
+            lhs = (-1)**fde_order*math.factorial(fde_order)*(weights @ self(points))
+            lhs += kappa_sq*(weights @ (points**fde_order*self(points)))
+            if abs(moment) > 1e-14:
+                self.fde_multiplier = lhs/moment
 
     @property
     def support(self):
@@ -188,7 +204,7 @@ class FastAF:
             points = np.asarray(x, dtype=float)
             result = np.zeros_like(points)
             for scale, shift, coefficient in self.fde_terms:
-                result += coefficient*scale**(derivative-self.fde_order)*self.derivative(
+                result += self.fde_multiplier*coefficient*scale**(derivative-self.fde_order)*self.derivative(
                     scale*points+shift, derivative-self.fde_order)
             if self.kappa_sq:
                 result -= self.kappa_sq*self.derivative(points, derivative-2)
@@ -215,12 +231,12 @@ class FastAF:
 
     @classmethod
     def from_rhs(cls, rhs_fn, order, support, n_iter=10, n_grid=16385, *,
-                 quadrature='simpson', quadrature_order=8, initial=None, fde_terms=None):
-        x, s = _cascade_order(rhs_fn, order, n_iter, n_grid, support,
+                 quadrature='simpson', quadrature_order=8, initial=None, fde_terms=None, normalize="area"):
+        x, s = _cascade_order(rhs_fn, order, n_iter, n_grid, support, normalize=normalize,
                               quadrature=quadrature, quadrature_order=quadrature_order,
                               initial=initial)
         return cls(x, s, support, fde_terms=fde_terms, fde_order=order,
-                   normalization='area')
+                   normalization=normalize)
 
     @classmethod
     def from_fde(cls, spec, n_iter=10, n_grid=16385, *, normalize=_unset_normalization,

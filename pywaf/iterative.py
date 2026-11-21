@@ -367,6 +367,8 @@ def ha(x_out, a=3, n_iter=None):
     """h_a(x): y' = (a^2/2)(y(ax+1) - y(ax-1)).  Support [-1/(a-1), 1/(a-1)]."""
     x_out = np.atleast_1d(np.asarray(x_out, dtype=float))
     a_int = int(a)
+    if a_int != a or a_int <= 1:
+        raise ValueError("integer dilation greater than one required; use solve_fde for real scales")
     supp = 1.0 / (a - 1)
     return _iterate_single(
         [(a_int, 1, 1.0), (a_int, -1, -1.0)], (-supp, supp), n_iter, x_out)
@@ -584,6 +586,8 @@ def chan(x_out, a=3, n=2, n_iter=None):
     from math import comb
     x_out = np.atleast_1d(np.asarray(x_out, dtype=float))
     a_int = int(a)
+    if a_int != a or a_int <= 1:
+        raise ValueError("integer dilation greater than one required; use solve_fde for real scales")
     supp_half = n / (a - 1.0)
 
     terms = [(a_int, float(n - 2 * k), float((-1)**k * comb(n, k)))
@@ -603,6 +607,8 @@ def fipan(x_out, a=3, n=1, n_iter=None):
     """
     x_out = np.atleast_1d(np.asarray(x_out, dtype=float))
     a_int = int(a)
+    if a_int != a or a_int <= 1:
+        raise ValueError("integer dilation greater than one required; use solve_fde for real scales")
 
     if a_int == 2:
         # For a=2, fip_{2,n} = fup_n, use direct polynomial method

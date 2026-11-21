@@ -240,7 +240,10 @@ class ModifiedWavelet(AtomicKernel):
     def psi_f(self, w):
         """ Спектр вейвлета: e^{-iw/2} conj(m_mod(w/2+pi)) phi_hat(w/2). """
         w = np.atleast_1d(np.asarray(w, dtype=float))
-        return np.exp(-1j * w / 2) * np.conj(self.m_mod(w / 2 + np.pi)) * self.phi_f(w / 2)
+        positive = np.exp(-1j*w/2)*np.conj(self.m_mod(w/2+np.pi))*self.phi_f(w/2)
+        negative = np.exp(1j*w/2)*np.conj(self.m_mod(-w/2+np.pi))*self.phi_f(-w/2)
+        # Spectrum of the real part used by the spatial inverse transform.
+        return (positive+negative.conj())/2
 
     def _ift(self, spec, x, W=300.0, n=30001):
         """ Обратное преобразование Фурье spec(w) в точках x (функция вещественна). """

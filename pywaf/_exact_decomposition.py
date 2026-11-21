@@ -244,19 +244,21 @@ def _expand_atom(channels, real, interval, basis):
     return _finish_expansion(weights, k, real, interval, basis)
 
 
-def _operator_terms(terms, basis):
+def _operator_terms(terms, basis, interval):
     for exponent, polynomial in terms.items():
         # Accept differences from rounding the symbolic operator's roots to floats.
         root = min(basis.roots, key=lambda candidate: abs(candidate - exponent))
-        tolerance = 16 * np.finfo(float).eps * max(1, abs(root))
-        if abs(root - exponent) > tolerance or len(polynomial) > basis.roots[root]:
+        tolerance = 16 * np.finfo(float).eps * abs(root)
+        if (abs(root - exponent) > tolerance
+                or abs(root-exponent)*max(map(abs, interval)) > 1e-14
+                or len(polynomial) > basis.roots[root]):
             raise ValueError("expression contains a mode outside the operator's kernel")
         yield root, polynomial
 
 
 def _expand_operator(expression, interval, basis, precision, fourier_cutoff):
     terms = _finite_terms(expression)
-    matched = list(_operator_terms(terms, basis))
+    matched = list(_operator_terms(terms, basis, interval))
     real = _is_real(terms)
     if basis.method == "cascade":
         if fourier_cutoff is not None:

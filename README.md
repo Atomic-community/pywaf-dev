@@ -378,3 +378,12 @@ error bounds depend on the growth of the supplied derivatives.
 - Fixed `fupn` wavelet reconstruction over the full spectrum, compact
   support for `h_a`, and periodization of wide spectra in `GenWavelet`.
 - Validated uniform grid spacing in the `FastAF` constructor.
+
+Operator Fourier certificates apply to the binary64 parameters `h`, `a`, and
+roots stored by `OperatorAtom`. Constructor inputs are converted to binary64.
+The bound includes evaluation and output rounding for that stored model.
+Parameter conversion error must be included separately for an exact input model.
+
+`FastAF.fde_multiplier` records the effective RHS multiplier estimated from
+an integral moment of an area-normalized spline. Higher FDE derivatives use
+this multiplier. These spline derivatives retain grid and cascade errors.

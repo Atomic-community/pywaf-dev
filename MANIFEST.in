@@ -8,3 +8,5 @@ include tests/test_exact_decomposition.py
 include tests/test_generalized_taylor.py
 include tests/test_package_imports.py
 include tests/test_review_regressions.py
+
+include tests/test_math_regressions.py

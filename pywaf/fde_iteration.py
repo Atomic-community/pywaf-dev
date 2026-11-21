@@ -119,6 +119,7 @@ class FDEIteration:
                     quadrature_order=self.quadrature_order,
                     initial=self.initial,
                     fde_terms=self.terms,
+                    normalize=self.normalize,
                 )
         elif method == 'iterative':
             values, _, _ = self.perfect_splines(n, method='iterative')

@@ -14,7 +14,8 @@ def _as_fraction(value, name):
     try:
         if isinstance(value, np.floating):
             return Fraction(*value.as_integer_ratio())
-        return Fraction(value)
+        result = Fraction(value)
+        return Fraction(int(result.numerator), int(result.denominator))
     except (TypeError, ValueError, OverflowError) as error:
         raise ValueError(f'{name} must be a finite real number') from error
 

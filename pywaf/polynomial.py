@@ -135,9 +135,11 @@ def evaluate(x, spec, *, method='fourier', derivative=0,
         raise ValueError('No FDE terms are registered for the iterative backend')
     if derivative in (0, 1):
         from . import iterative
+        from .fde import FDESpec
         points = np.asarray(x, dtype=float)
         values, derivatives = iterative.iterate_af(
-            spec.fde_terms, spec.support, n_iter=n_iter,
+            FDESpec(
+                spec.fde_terms, spec.support, order=spec.fde_order), n_iter=n_iter,
             x_out=points.reshape(-1), normalize='area')
         result = (derivatives if derivative else values).reshape(points.shape)
         return result.item() if points.ndim == 0 else result
@@ -188,7 +190,7 @@ def _fupn_terms(n):
     for _ in range(n+1):
         poly = np.convolve(poly, [1.0, 1.0])
     degree = len(poly)-1
-    return tuple((2.0, degree/2.0-k, float(poly[k]))
+    return tuple((2.0, degree/2.0-k, float(poly[k])*2.0**(1-n))
                  for k in range(degree+1) if abs(poly[k]) > 1e-15)
 
 
@@ -491,7 +493,7 @@ def _Fup_n_terms(n):
     result = []
     for k in range(n+3):
         coefficient = comb(n+1, k)-(comb(n+1, k-1) if k else 0)
-        shift = -k*2.0**(-n-1)+(n+2)*2.0**(-n-2)
+        shift = -k*2.0**(-n)+(n+2)*2.0**(-n-1)
         result.append((2.0, shift, 2.0*coefficient))
     return tuple(result)
 
