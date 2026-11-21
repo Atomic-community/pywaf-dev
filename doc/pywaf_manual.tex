@@ -788,17 +788,17 @@ def up(cls, x, nsum=100, nprod=10):
 \begin{lstlisting}[caption={Совершенные сплайны $\sigma_n$ и проверка сходимости к $\up$},
                     label=lst:sigma_up]
 import numpy as np
-from pywaf import perfect_spline as ps
-from pywaf.kernel import AtomicKernel as AK
+from pywaf import FDEIteration, polynomial
 
 x = np.linspace(-1, 1, 1201)
-s0 = ps.sigma_up(x, n=0)
-s1 = ps.sigma_up(x, n=1)
-s2 = ps.sigma_up(x, n=2)
-s3 = ps.sigma_up(x, n=3)
-y_up = AK.up(x)
+process = FDEIteration(polynomial.upm_spec(1), n_grid=1201)
+s0 = process.evaluate(x, n=0)
+s1 = process.evaluate(x, n=1)
+s2 = process.evaluate(x, n=2)
+s3 = process.evaluate(x, n=3)
 
-for n, _, err in ps.sigma_up_convergence(x, [0, 1, 2, 3]):
+for n, _, err in __import__('pywaf').perfect_spline.convergence(
+        polynomial.upm_spec(1), x, [0, 1, 2, 3]):
     print(n, err)  # max abs error: sigma_n - up
 \end{lstlisting}
 
@@ -3636,6 +3636,35 @@ $W_0 = V_1 \ominus V_0$ и позволяет строить разложени�
 \end{table}
 
 \renewcommand\bibname{Литература}
+\chapter{Контракты вычислений и проверка реализации}
+Для значений в физических координатах используется \texttt{AtomicKernel.up(x)},
+для отсчётов окна --- \texttt{Window.sample(npt)}.
+\texttt{FDEIteration} сохраняет последовательные уровни каскада.
+Производные конечной итерации вычисляются через предыдущий профиль и делитель
+нормировки. Проверка с предельной АФ требует увеличения числа итераций.
+Хранение предыдущих профилей требует памяти пропорционально числу итераций
+и числу узлов сетки.
+
+В разложении МНК поддерживаются комплексные данные.
+Поле \texttt{l2\_error} означает среднеквадратическую ошибку в узлах выборки.
+Для интегральной нормы на физическом интервале требуется квадратура.
+\texttt{chan\_reference\_points(a,n)} возвращает координаты опорных значений
+общего точного представления. При порядке два используется интеграл энергии.
+
+Коррекция среднего комплексного вейвлета вычисляется осциллирующей квадратурой.
+Её точность ограничена ошибками квадратуры и вычисления окна.
+Число рабочих разрядов само по себе не задаёт ошибку пространственной интерполяции.
+Для чрезмерных спектральных сеток и дилатаций около единицы предусмотрен
+диагностируемый выход по ограничению работы.
+
+\begin{lstlisting}
+python scripts/run_tests.py base
+python scripts/run_tests.py full
+\end{lstlisting}
+Базовая проверка выполняется с отключёнными импортами FLINT, SymPy и Numba.
+Проверки, требующие соответствующих расширений, явно пропускаются.
+
+
 \begin{thebibliography}{99}
 
 \bibitem{rvachev1990}
@@ -3680,6 +3709,7 @@ A.~Iserles.
 Cambridge University Press, 2nd edition, 2009.
 
 \end{thebibliography}
+
 
 \end{document}
 

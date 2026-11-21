@@ -377,3 +377,20 @@ def chan_adic(numerators, level, a=2, n=1, exact=False):
         )
         samples.update(zip(ks_at_depth, values))
     return _return_values((samples.get(abs(k), Fraction(0)) for k in ks), scalar, exact)
+
+
+def chan_reference_points(a, n):
+    """Return terminal reference coordinates for general exact ch coefficients.
+
+    With the general backend, a returned row (c0,c1,...) represents
+    c0 + sum(cj*ch(a,n)(points[j-1])). The specialized n=2 backend uses
+    integral(h_a**2), which is not a point value.
+    """
+    a, n = _integer(a, 'a', 2), _integer(n, 'n', 1)
+    if n == 2:
+        raise ValueError('order two uses the energy integral, not point references')
+    if a == 3 and n % 2 == 0:
+        return tuple(Fraction(j) for j in range(n//2))
+    if n % 2 == 0 or n > a-1:
+        return _general_chan_engine(a,n)[1]
+    return ()

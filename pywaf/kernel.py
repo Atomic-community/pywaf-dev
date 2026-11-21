@@ -141,7 +141,7 @@ class AtomicKernel:
         Аналог вейвлета Морле на атомарной функции:
             psi(x) = w(x) * (exp(i*eta*x) - A(eta)),   A(eta) = \int w(x) exp(i*eta*x) dx,
         где w — финитное нормированное окно (\int w = 1, по умолчанию up на [-1,1]),
-        eta — частота модуляции. Вычитание A(eta) обеспечивает ТОЧНОЕ нулевое
+        eta — частота модуляции. Вычитание A(eta) обеспечивает в точной арифметике нулевое
         среднее (условие допустимости) \int psi = 0 при ЛЮБОМ eta — в отличие от
         вейвлета Морле, у которого среднее лишь асимптотически мало (~exp(-eta^2/2)).
 
@@ -153,14 +153,26 @@ class AtomicKernel:
         :param eta: частота модуляции (скаляр)
         :param window: callable w(x) (по умолчанию AtomicKernel.up)
         :param support: носитель окна (a, b) для квадратуры A(eta)
-        :param n_int: число узлов квадратуры (трапеции) для A(eta)
+        :param n_int: лимит разбиений адаптивной осциллирующей квадратуры
         :return: комплексный массив psi(x)
         """
         if window is None:
             window = cls.up
-        xg = np.linspace(support[0], support[1], int(n_int))
-        wg = np.asarray(window(xg), dtype=float).ravel()
-        A = np.trapezoid(wg * np.exp(1j * eta * xg), xg)
+        if int(n_int) < 2:
+            raise ValueError('n_int must be at least two')
+        from scipy.integrate import quad
+        def profile(t):
+            values = np.asarray(window(np.array([t])), dtype=float)
+            if values.size != 1:
+                raise ValueError('window must return one value per coordinate')
+            return float(values.reshape(-1)[0])
+        real, real_error = quad(profile, *support, weight='cos', wvar=float(eta),
+                                epsabs=1e-11, limit=max(100, int(n_int)))
+        imag, imag_error = quad(profile, *support, weight='sin', wvar=float(eta),
+                                epsabs=1e-11, limit=max(100, int(n_int)))
+        if real_error+imag_error > 1e-8:
+            raise ArithmeticError('modulated window quadrature did not converge')
+        A = real+1j*imag
         x = np.atleast_1d(np.asarray(x, dtype=float))
         wx = np.asarray(window(x), dtype=float).ravel()
         return wx * (np.exp(1j * eta * x) - A)

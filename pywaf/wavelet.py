@@ -119,6 +119,8 @@ class Wavelet(AtomicKernel):
         return np.sqrt(np.abs(self.chi(x)))
 
     def H(self, x):
+        x = np.atleast_1d(np.asarray(x, dtype=float))
+        x = (x + np.pi) % (2*np.pi) - np.pi
         n = [-1, 0, 1]
         sum = 0
         for item in n:

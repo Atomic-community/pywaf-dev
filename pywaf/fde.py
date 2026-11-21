@@ -210,12 +210,14 @@ def solve_fde(spec, x, *, method='auto', derivative=0, normalization=_unset_norm
         else:
             method = 'cascade' if spec.fde_rhs is not None else 'fourier'
     if method == 'fourier':
+        normalization = _normalization(spec, normalization, 'area')
         if not isinstance(spec, FamilySpec):
             raise ValueError('The Fourier backend requires a FamilySpec with a registered spectrum')
         from .polynomial import evaluate
 
-        return evaluate(x, spec, method='fourier', derivative=derivative,
-                        nsum=nsum, nprod=nprod)
+        values = evaluate(x, spec, method='fourier', derivative=derivative,
+                          nsum=nsum, nprod=nprod)
+        return values/spec.area if normalization == 'area' else values
     if method not in ('cascade', 'iterative', 'operator'):
         raise ValueError("method must be 'auto', 'cascade', 'iterative', 'operator', or 'fourier'")
 

@@ -288,6 +288,15 @@ different from the coefficient in the input equation. The example for
 Konovalov (2011), Table 6, lives alongside the article in the
 repository at `stack/konovalov2011/examples/table6.py`.
 
+`FDEIteration` keeps the grid and quadrature settings in its cache key and
+returns copies of cached samples. Its `fast_representation(...).derivative`
+method differentiates the stored finite iterate (up to the cubic spline
+order), rather than silently substituting the limiting FDE solution. Direct
+`FastAF.from_fde` representations may use the operator recurrence for orders
+at or above the FDE order; `fde_multiplier` records the corresponding
+area-normalization correction. The multiplier is estimated with a centered
+moment, so translating the support does not change it.
+
 ### Unified FDE evaluation
 
 `solve_fde(spec, x, method="auto")` evaluates a numerical or symbolic
@@ -319,6 +328,8 @@ When constructing `GenWavelet` from a custom generating function, use
 `support=radius` to bound its support by `[-radius, radius]`. The
 constructor uses the generating function's `left` and `right` bounds
 when available, and defaults to radius 1 otherwise.
+`GenWavelet.H` periodizes the generating spectrum before applying the
+finite translate sum, including wide-support generators.
 
 ### Atomic generalized Taylor partial sums
 
@@ -387,3 +398,33 @@ Parameter conversion error must be included separately for an exact input model.
 `FastAF.fde_multiplier` records the effective RHS multiplier estimated from
 an integral moment of an area-normalized spline. Higher FDE derivatives use
 this multiplier. These spline derivatives retain grid and cascade errors.
+
+
+### Evaluation contracts and regression checks
+
+Use `AtomicKernel.up(x)` for coordinate values, `Window.sample(npt)` for
+window samples, and `GenWavelet.from_up()` for a wavelet object.
+`Wavelet.filter(N)` returns four length-N filter arrays. `GenWavelet.filter(nmax)`
+returns the nonnegative low-pass coefficients indexed from zero through nmax.
+
+`FDEIteration` continues cached cascade levels. Its derivatives describe the
+selected finite iterate and use the previous profile and its normalization.
+A comparison with the limiting AF must also refine the iteration count.
+`FastAF` retains previous profiles for these derivatives. Storage grows with
+iteration count times grid size. Returned sample arrays are independent copies.
+
+`decompose_function_by_shifts` accepts complex data. `max_abs_error` is the
+maximum over sampled coordinates and `l2_error` is sample RMS, with no physical
+integration weight. Both describe sampled residuals. For general exact
+`chan_adic` coefficient rows, `pywaf.dyadic.chan_reference_points(a,n)` exposes
+reference coordinates. Order two uses the energy integral described above.
+
+Oscillatory quadrature computes the mean correction in `complex_wavelet`.
+The numerical mean has quadrature and profile errors. Near-unit dilations and
+large Fourier grids have explicit work limits and raise an error when exceeded.
+Working precision alone does not control spatial interpolation error.
+
+The full test configuration uses all installed extras. The base configuration
+runs the same tests with FLINT, SymPy and Numba imports disabled. Tests that
+require these extras skip explicitly. Run both configurations with
+`python scripts/run_tests.py full` and `python scripts/run_tests.py base`.

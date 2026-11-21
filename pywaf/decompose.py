@@ -76,7 +76,12 @@ def decompose_function_by_shifts(func, phi, h, interval, k_min, k_max,
         raise ValueError("h must be > 0")
 
     x = np.linspace(left, right, int(n_samples))
-    y = np.asarray(func(x), dtype=float)
+    y = np.asarray(func(x))
+    if y.shape != x.shape:
+        raise ValueError('func must return one value per sample')
+    complex_target = np.iscomplexobj(y)
+    dtype = complex if complex_target else float
+    y = y.astype(dtype, copy=False)
 
     k_values = np.arange(int(k_min), int(k_max) + 1, dtype=float)
     A = shift_matrix(phi, x, h, k_values)
@@ -84,7 +89,7 @@ def decompose_function_by_shifts(func, phi, h, interval, k_min, k_max,
     if ridge > 0:
         m = A.shape[1]
         A_aug = np.vstack([A, np.sqrt(ridge) * np.eye(m)])
-        y_aug = np.concatenate([y, np.zeros(m)])
+        y_aug = np.concatenate([y, np.zeros(m, dtype=dtype)])
         coeffs, *_ = np.linalg.lstsq(A_aug, y_aug, rcond=None)
     else:
         coeffs, *_ = np.linalg.lstsq(A, y, rcond=None)
@@ -99,7 +104,7 @@ def decompose_function_by_shifts(func, phi, h, interval, k_min, k_max,
         "target": y,
         "recon": recon,
         "max_abs_error": float(np.max(np.abs(err))),
-        "l2_error": float(np.sqrt(np.mean(err ** 2))),
+        "l2_error": float(np.sqrt(np.mean(np.abs(err) ** 2))),
     }
 
 

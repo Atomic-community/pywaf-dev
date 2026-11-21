@@ -22,8 +22,7 @@ pi = np.pi
 _sinc = lambda z: np.sinc(z / pi)               # sinc(z)=sin z/z
 
 # Параметры окна (a,r) для fup_N (книга, табл. 3.6); N=16 a исправлено.
-_fupn_ar = {2: (0.75, 4), 3: (0.73333, 5), 4: (0.72222, 6), 5: (0.71428, 7),
-            6: (0.70833, 8), 7: (0.70833, 9), 8: (0.67857, 9), 16: (0.6304, 14)}
+from .wavelet import _fupn_ar
 
 
 def _M_ch(n):
@@ -125,7 +124,7 @@ class GenWavelet:
         w = np.atleast_1d(np.asarray(w, dtype=float))
         acc = np.zeros_like(w)
         for q in range(-self.r, self.r + 1):
-            acc = acc + np.asarray(self.F(self.a * w - q / self.s)).ravel()
+            acc = acc + np.asarray(self.F(self.a * w - q / self.s)).reshape(w.shape)
         return acc / self.A
 
     def phi_f(self, w):
@@ -181,8 +180,12 @@ class GenWavelet:
         а не ОПФ спектральной маски. Предпочтительно для фрактальных up_m/π_m
         (Фурье там медленный). fde_spec=(rhs_fn, order, support) — см. FastAF.fde_*."""
         from .fast_af import FastAF
-        rhs_fn, order, support = fde_spec
-        F = FastAF.from_rhs(rhs_fn, order, support, n_iter=n_iter, n_grid=n_grid)
+        from .fde import FDESpec
+        if isinstance(fde_spec, FDESpec):
+            F = FastAF.from_fde(fde_spec, normalize='area', n_iter=n_iter, n_grid=n_grid)
+        else:
+            rhs_fn, order, support = fde_spec
+            F = FastAF.from_rhs(rhs_fn, order, support, n_iter=n_iter, n_grid=n_grid)
         return cls(F, a, r, s, A, name)
 
     # ── пресеты: на маске (машинная точность фильтра); from_fde — опция ──

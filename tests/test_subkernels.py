@@ -36,6 +36,7 @@ def test_subkernel_evaluation_matches_facade_and_preserves_shape(name, module):
     ('scupa', AtomicKernel.scupa_controlled),
 ])
 def test_subkernel_higher_derivatives_match_controlled(name, controlled):
+    pytest.importorskip('flint')
     points = np.array([-0.3, 0.2])
     values = getattr(AtomicKernel, name)(points, derivative=2, nsum=400, nprod=40)
     expected, bounds = controlled(points, derivative=2, atol=1e-12)

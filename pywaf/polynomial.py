@@ -11,6 +11,11 @@ from typing import Callable
 import numpy as np
 
 
+def _restore_spectrum(values, points):
+    result = np.asarray(values).reshape(points.shape)
+    return result.item() if points.ndim == 0 else result
+
+
 @dataclass(frozen=True)
 class FamilySpec:
     """Canonical spectrum, support, normalization, and FDE of one family."""
@@ -85,7 +90,7 @@ def _evaluate_fourier(x, spec, nsum, nprod, derivative=0):
     _validate_series(nsum, nprod)
     points = np.asarray(x)
     coordinates = points.reshape(-1)
-    radius = spec.support[1]
+    radius = float(spec.support[1])
     # The cosine series lives on [-radius, radius], so frequencies need this scaling.
     scale = 1.0/radius
     indices = np.linspace(1, nsum, nsum)
@@ -96,7 +101,7 @@ def _evaluate_fourier(x, spec, nsum, nprod, derivative=0):
         raise ValueError('derivative must be a nonnegative integer')
     # Differentiating the series adds one scale factor from the chain rule.
     if derivative == 0:
-        out = scale*(0.5+np.sum(coefficients*np.cos(angles), axis=1))
+        out = scale*(spec.area/2+np.sum(coefficients*np.cos(angles), axis=1))
     else:
         phase = derivative % 4
         if phase == 1:
@@ -227,11 +232,12 @@ def fpmn_spec(m, n):
 
 def ft_upm(t, m=1, nprod=10):
     """Fourier transform of ``up_m``."""
-    t = np.atleast_1d(t)
+    points = np.asarray(t)
+    t = points.reshape(-1)
     powers = np.power.outer(2*m, np.linspace(1, nprod, nprod))
     numerator = np.power(np.sinc(np.divide.outer(m*t, powers)/np.pi), 2)
     denominator = np.sinc(np.divide.outer(t, powers)/np.pi)
-    return np.prod(numerator/denominator, axis=1)
+    return _restore_spectrum(np.prod(numerator/denominator, axis=1), points)
 
 
 def ft_up(t, nprod=10):
@@ -241,9 +247,10 @@ def ft_up(t, nprod=10):
 
 def ft_fpmn(t, m=2, n=1, nprod=10):
     """Fourier transform of ``fp_{m,n}`` with generator ``up_m``."""
-    t = np.atleast_1d(t)
+    points = np.asarray(t)
+    t = points.reshape(-1)
     spline_factor = np.power(np.sinc(0.5*t/np.pi), n)
-    return np.multiply(spline_factor, ft_upm(t, m, nprod))
+    return _restore_spectrum(spline_factor * np.asarray(ft_upm(t, m, nprod)).reshape(-1), points)
 
 
 def ft_fupn(t, n=1, nprod=10):
@@ -317,7 +324,8 @@ def _chan_rhs(a, n):
 
 def chan_spec(a, n):
     """Return the canonical definition of the n-fold autoconvolution ``ch_{a,n}``."""
-    radius = n/(a-1.0)
+    from fractions import Fraction
+    radius = Fraction(n, int(a)-1) if int(a) == a else n/(a-1.0)
     return FamilySpec(
         spectrum=lambda t, nprod=10: ft_chan(t, a, n, nprod),
         support=(-radius, radius),
@@ -338,10 +346,11 @@ def fipan_spec(a, n):
 
 def ft_chan(t, a=2, n=1, nprod=10):
     """Fourier transform of ``ch_{a,n}``."""
-    t = np.atleast_1d(t)
+    points = np.asarray(t)
+    t = points.reshape(-1)
     powers = np.power.outer(a, np.linspace(1, nprod, nprod))
     factors = np.power(np.sinc(np.divide.outer(t, powers)/np.pi), n)
-    return np.prod(factors, axis=1)
+    return _restore_spectrum(np.prod(factors, axis=1), points)
 
 
 def ft_ha(t, a=2, nprod=10):
@@ -680,6 +689,8 @@ def ft_h_l(t, m_sequence=(2,), nprod=40):
     t = np.atleast_1d(t)
     m = _dilation_sequence(m_sequence, nprod)
     products = np.cumprod(1.0/np.asarray(m, dtype=float))
+    if m[-1] <= 1:
+        raise ValueError("h_l requires a final dilation greater than one")
     area_scale = products.sum()
     if not np.isfinite(area_scale):
         raise ValueError('The dilation sequence must give a finite normalization')

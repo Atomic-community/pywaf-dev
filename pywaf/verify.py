@@ -28,13 +28,19 @@ def _gl_integrate(fn, a, b):
     """Gauss-Legendre quadrature of fn over [a, b]."""
     mid = (a + b) / 2
     hh = (b - a) / 2
-    return hh * np.sum(_GL_W * np.array([fn(mid + hh * xi) for xi in _GL_X]))
+    values = np.asarray([fn(mid + hh * xi) for xi in _GL_X])
+    if values.ndim != 1 or values.shape[0] != _gl_n:
+        raise ValueError('integrand must return one scalar per quadrature node')
+    return hh * np.dot(_GL_W, values)
 
 
 def _s(f, x):
     """Call f(x) and return scalar. Works for both scalar and array-returning f."""
     r = f(np.atleast_1d(np.asarray(x, dtype=float)))
-    return float(r[0]) if hasattr(r, '__len__') else float(r)
+    r = np.asarray(r)
+    if r.size != 1:
+        raise ValueError('verification function must return one value per scalar input')
+    return float(r.reshape(-1)[0])
 
 
 # ── Complex-step derivative ───────────────────────────────────
@@ -330,7 +336,11 @@ def verify_all(verbose=True):
 
     # ── Iterative-only families ──
     _log("\n--- g_{k,h}(x, k=3, h=1) [iterative only] ---")
-    f_gkh_fn = lambda x: IT.gkh(np.atleast_1d(x), kappa=3.0, h=1.0)[0]
+    from scipy.interpolate import CubicSpline
+    grid = np.linspace(-1, 1, 8193)
+    gkh_values, _ = IT.gkh(grid, kappa=3.0, h=1.0)
+    gkh_spline = CubicSpline(grid, gkh_values, extrapolate=False)
+    f_gkh_fn = lambda x: np.nan_to_num(gkh_spline(x))
     norm_err, norm_val = verify_normalization(f_gkh_fn, (-1, 1))
     bnd_err, bl, br = verify_boundary(f_gkh_fn, (-1, 1))
     fde_err, _, _ = verify_fde_order2(
@@ -342,7 +352,10 @@ def verify_all(verbose=True):
     results['gkh'] = {'norm': norm_err, 'bnd': bnd_err, 'fde': fde_err}
 
     _log("\n--- la(x) [iterative only] ---")
-    f_la_fn = lambda x: IT.la_func(np.atleast_1d(x))[0]
+    grid = np.linspace(-np.pi, np.pi, 8193)
+    la_values, _ = IT.la_func(grid)
+    la_spline = CubicSpline(grid, la_values, extrapolate=False)
+    f_la_fn = lambda x: np.nan_to_num(la_spline(x))
     norm_err, norm_val = verify_normalization(f_la_fn, (-np.pi, np.pi))
     bnd_err, bl, br = verify_boundary(f_la_fn, (-np.pi, np.pi))
     fde_err, _, _ = verify_fde_order2(

@@ -73,6 +73,7 @@ def test_reject_mode_outside_kernel():
 
 
 def test_operator_rejects_imbalanced_mask_and_wrong_support():
+    pytest.importorskip('sympy')
     with pytest.raises(ValueError, match='mask'):
         OperatorAtom.from_fde(FDESpec(((2,1,2),(2,-1,-1.9999999)),(-1,1)))
     atom = OperatorAtom({1:1}, h=1e-12)

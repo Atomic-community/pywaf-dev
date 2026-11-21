@@ -90,7 +90,7 @@ class _FourierProduct:
         scale = arb(1)
         head = [acb(1)] + [acb(0)] * degree
         p = self._degree + 1
-        while True:
+        for iteration in range(4096):
             r = (w.abs_upper() + disk*self.half_step) * scale / self._zero_distance
             # Euler's product gives |c_n| <= 2*zeta(n)/(n*d**n), n >= 2.
             if r < arb(1):
@@ -104,6 +104,10 @@ class _FourierProduct:
                 for _ in range(multiplicity):
                     head = _multiply(head, factor)
             scale *= self.ratio
+        else:
+            raise ValueError(
+                'controlled Fourier product needs more than 4096 refinement '
+                'levels; use a less near-unit dilation or a cascade window')
 
         tail = [acb(0)] * (degree+1)
         for coefficient in reversed(self._tail_coefficients):
@@ -135,13 +139,14 @@ def fourier_controlled(atom, omega, *, atol, precision):
     values = np.empty(omega.shape, dtype=complex)
     errors = np.empty(omega.shape, dtype=float)
     with _context_lock, ctx.workprec(_bits(precision)):
-        model = _FourierProduct(atom, min(arb(atol) / 8, arb("1e-36")))
+        tolerance = arb(fmpq(atol.numerator, atol.denominator)) if isinstance(atol, Fraction) else arb(float(atol))
+        model = _FourierProduct(atom, min(tolerance / 8, arb("1e-36")))
         for j in np.ndindex(omega.shape):
             argument = omega[j]
             if isinstance(argument, Fraction):
                 argument = acb(fmpq(argument.numerator, argument.denominator))
             else:
-                argument = acb(argument)
+                argument = acb(argument.item() if isinstance(argument, np.generic) else argument)
             value = model.value(argument)
             values[j] = complex(float(value.real.mid()), float(value.imag.mid()))
             errors[j] = math.nextafter(float((value - acb(values[j])).abs_upper()), math.inf)
@@ -173,11 +178,23 @@ class _TiltedGrid:
         self.radius = self.step * atom.order * a / (2*(a-1))
         self.root = acb(root)
         self.degree = degree
-        self.slots = 1 << math.ceil(math.log2(2*atom.support[1]/atom.h + 2))
+        slot_ratio = 2*atom.support[1]/atom.h + 2
+        # A -> 1 makes the compact support and the phase lattice grow like
+        # 1/(A-1).  Refuse an allocation that would exhaust the process
+        # before Arb has a chance to provide a certified answer.
+        if not math.isfinite(slot_ratio) or slot_ratio > 2**20:
+            raise ValueError(
+                'controlled operator evaluation needs too many phase slots; '
+                'use a coarser dilation or a finite cascade_window')
+        self.slots = 1 << math.ceil(math.log2(slot_ratio))
         self.spacing = 2*arb.pi() / (self.slots*self.step)
         center = acb(0, -1) * self.root
         self.normalizer, self.reciprocal = _tilted_weights(model, self.root, degree)
         count = int(cutoff / float(self.spacing))
+        if count > 2**20:
+            raise ValueError(
+                'controlled operator evaluation needs too many spectral terms; '
+                'increase atol or use a finite cascade_window')
         self.spectrum = [model.value(center + self.spacing*j) / self.normalizer
                          for j in range(-count, count+1)]
         self.phases = OrderedDict()

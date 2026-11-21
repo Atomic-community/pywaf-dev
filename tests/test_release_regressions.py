@@ -558,7 +558,7 @@ def test_higher_derivatives_use_fde_above_cubic_order():
     x = np.array([-.4, 0.0, .4])
     tolerances = {2: 5e-4, 3: 5e-4, 4: 2e-2}
     for order, tolerance in tolerances.items():
-        actual = process.evaluate(x, n=10, derivative=order)
+        actual = process.evaluate(x, n=16, derivative=order)
         reference = polynomial.evaluate(
             x, polynomial.upm_spec(1), method='fourier', derivative=order,
             nsum=600, nprod=40,

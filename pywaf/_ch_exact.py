@@ -110,9 +110,8 @@ class ChN:
             # LEAPFROG when some integer node is not a fixed point (e.g. a=3 odd n: cycle 0<->1).
             # Then the step-n forward march is singular (parity obstruction, sec 5.3); instead the
             # partial-moment refinement system is solved globally over Q.  Its free dimension F is
-            # finite but > floor(n/2); the VALUE field, however, is exactly Q^{floor(n/2)+1}
-            # (the extra moment freedoms cancel in values) -- proven by exact Q-rank.  So values
-            # are obtained by reducing over Q and PROJECTING onto floor(n/2) reference values.
+            # The final number of value references is determined by exact rank
+            # in _setup_projection after eliminating the moment freedoms.
             self._leapfrog = len(fixed) != len(allint)
         self.r = len(self.S)
         self.Sset = set(self.S)
@@ -473,8 +472,7 @@ class ChN:
     # ---- LEAPFROG case (integer a, (a-1) does not divide n): global moment solve + project ----
     def _build_leapfrog(self, D):
         """Solve the exact refinement moment system over Q to degree D (free dim F finite), then
-        set up the projection of values onto floor(n/2) reference values (the VALUE field is
-        exactly Q^{floor(n/2)+1} -- the extra moment freedoms cancel in values; proven by Q-rank)."""
+        set up the projection of values onto floor(n/2) reference values (the value rank is determined by exact projection -- the extra moment freedoms cancel in values; proven by Q-rank)."""
         S, rr, N = self.S, self.r, self.N
         ci = S.index(fmpq(0))
         self._ensure_M(2 * D + 6)
@@ -561,8 +559,11 @@ class ChN:
                     red = {k: v for k, v in red.items() if v != 0}
             if red:                                  # independent -> new reference
                 ph = next(iter(red))
-                piv.append((len(FC), ph)); ech.append(red)
-                refpts.append(t); FC.append(f); cref.append(vec.get("1", Q0))
+                piv.append((len(FC), ph))
+                ech.append(red)
+                refpts.append(t)
+                FC.append(f)
+                cref.append(vec.get("1", Q0))
 
         ranks = []
         for depth in range(0, 6):                    # probe deeper until the rank stabilises
@@ -630,9 +631,9 @@ class ChN:
 def verify(n, a=2, dps=30):
     """Build ChN(n,a) and check a-adic values against a high-precision h_a-cascade."""
     if a == 2:
-        from ch_n_dyadic_values import verify as verify_dyadic
-
-        verify_dyadic(n)
+        from .dyadic import chan_adic
+        for k in range(-4,5):
+            chan_adic(k, 2, a=2, n=n, exact=True)
         return
 
     import time

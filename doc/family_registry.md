@@ -35,12 +35,12 @@
 | `g_{κ,h}` | `AtomicKernel.gkh` | `[-h, h]` | `iterative.gkh`, уравнение второго порядка |
 | `ftr_{N-1}` | `AtomicKernel.ftr` | `[-N, N]` | композиция свёрток `up` и `tup`; отдельный каскад не зарегистрирован |
 | `fsc_{N-1}` | `AtomicKernel.fsc` | `[-(2N-1), 2N-1]` | композиция свёрток `up` и `scup`; отдельный каскад не зарегистрирован |
-| `π_m` | `FastAF.fde_pim`, `GenWavelet.pim` | `[-1, 1]` | готовый RHS для `FastAF`; отдельного входа `AtomicKernel` нет |
+| `π_m` | `AtomicKernel.pim`, `FastAF.fde_pim`, `GenWavelet.pim` | `[-1, 1]` | polynomial and wavelet presets |
 | `cup` | `AtomicKernel.cup_dyadic`; псевдоним `ch_{2,2}` | `[-2, 2]` | уравнение второго порядка; свёртка `up * up` |
 | `la` | `iterative.la_func` | `[-π, π]` | специальное уравнение второго порядка |
 | `z` | отдельного входа нет; масштабирование `la` | `[-1, 1]` | `z(x)=la(πx)`; уравнение второго порядка |
-| `𝓕up_n` (Рвачёв) | отдельной реализации нет | `[-(n+2)2^(-n-1), (n+2)2^(-n-1)]` | докторская В. А. Рвачёва, гл. I, §5, формулы (1.5.1)–(1.5.10); это не псевдоним текущей `fup_n` |
-| `Fup_{m,n}` | отдельной реализации нет | в старом источнике не заполнен | в старой таблице даны ФДУ и спектр; часть полей источника не заполнена |
+| `𝓕up_n` (Рвачёв) | `AtomicKernel.Fup_n` | `[-(n+2)2^(-n-1), (n+2)2^(-n-1)]` | finite shifted combination of `fup_n` |
+| `Fup_{m,n}` | `polynomial.f_nm` | derived from mother family and spline scale |
 | уравнение (17) | `iterative.eq17` | `[0, 1]` | специальный одномасштабный каскад |
 | уравнение (21) | `iterative.eq21` | `[0, 5]` | специальный смешанно-масштабный каскад |
 
@@ -746,3 +746,22 @@ Fourier, spline cascade и iterative backend сохраняют форму вх�
 Переходный пакет `waf` удалён из исходников и состава дистрибутива. Импорты в тестах и отслеживаемых воспроизводящих скриптах переведены на `pywaf`. Публичные модули точных сеток и проверки доступны как `pywaf.dyadic` и `pywaf.verify`. Регрессионный тест собирает wheel и исходный архив в изолированном каталоге, проверяет состав пакетов и импорт канонических модулей из wheel в свежем процессе.
 
 После удаления алиаса полный набор: **253 теста пройдено**. В 118 отслеживаемых Python-клиентах проверено, что миграция меняет только импорты и соответствующие обращения к имени пакета.
+
+
+## Contracts after the combined review
+
+The runtime definitions in `FamilySpec` and `FDESpec` determine the support,
+mask and differential order. Registered term masks can supply an RHS without a
+second handwritten callable. `FDEIteration` caches consecutive cascade levels
+and protects sample arrays from external mutation. Its finite-iterate derivatives
+use the preceding profile. Fourier arrays preserve every coordinate axis.
+
+The common fup wavelet table covers orders 2 through 16 in both wavelet classes.
+`GenWavelet.from_fde` accepts an `FDESpec` and preserves its differential operator.
+`chan_reference_points` exposes the reference values used by general exact rows.
+
+`complex_wavelet` uses oscillatory adaptive quadrature. Its mean correction has
+numerical integration error. The `*_controlled` methods retain their separate
+absolute-bound contracts. Explicit resource limits apply to near-unit operator
+dilations and large phase grids. The base and full test commands are documented
+in README. Historical test counts below earlier changes refer to their revisions.

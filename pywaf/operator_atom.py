@@ -126,6 +126,11 @@ class OperatorAtom:
 
         if not isinstance(spec, FDESpec):
             raise TypeError('spec must be an FDESpec')
+        from fractions import Fraction
+        if spec.order == 1 and spec.operator == {1: 1}:
+            mass_rhs = sum(Fraction(c) / Fraction(a) for a, _, c in spec.terms)
+            if mass_rhs != 0:
+                raise ValueError('the first-order mask violates the zero-integral moment condition')
         scales = {float(term[0]) for term in spec.terms}
         if len(scales) != 1:
             raise ValueError('The operator backend requires one common dilation')
@@ -214,6 +219,14 @@ class OperatorAtom:
         return -radius, radius
 
     @property
+    def left(self):
+        return self.support[0]
+
+    @property
+    def right(self):
+        return self.support[1]
+
+    @property
     def _radius(self):
         return 0.5 * self.order * (self.a / (self.a - 1))
 
@@ -251,7 +264,10 @@ class OperatorAtom:
 
     @cached_property
     def _fourier_data(self):
-        frequencies = np.pi * np.arange(1, 401) / self._radius
+        count = max(400, math.ceil(400*self.a))
+        if count > 1_000_000:
+            raise ArithmeticError("Fourier resolution exceeds the work limit; use method='cascade'")
+        frequencies = np.pi * np.arange(1, count+1) / self._radius
         return frequencies / self.h, self._transform(frequencies)
 
     def __call__(self, x):
@@ -269,20 +285,41 @@ class OperatorAtom:
         if derivative == 0 and self.method == "cascade":
             return self._cascade_backend()(x)
         x = np.asarray(x, dtype=float)
+        # For the pure-zero operator, the controlled rational evaluator is
+        # both more accurate and substantially cheaper than expanding the
+        # FDE recurrence when a is large.  Keep this branch ahead of the
+        # generic recurrence (which otherwise fans out exponentially).
         if self.a > 16 and set(self.roots) == {0j}:
             from ._ch_controlled import chan_controlled
+            from fractions import Fraction
             factor = 2/self.a
-            values, _ = chan_controlled(x*factor/self.h, self.a, self.order,
-                                       derivative=derivative, atol=1e-12)
-            return factor*(factor/self.h)**derivative*values
+            points = [Fraction.from_float(float(value*factor/self.h)) for value in x.flat]
+            values, _ = chan_controlled(points, Fraction.from_float(self.a), self.order,
+                                        derivative=derivative, atol=Fraction(1, 10**12),
+                                        rational=True)
+            scale = Fraction.from_float(factor) * (Fraction.from_float(factor/self.h)
+                                                    ** derivative)
+            result = np.asarray([float(value * scale) for value in values])
+            return result.reshape(x.shape).item() if x.ndim == 0 else result.reshape(x.shape)
+        if derivative >= self.order:
+            q = derivative - self.order
+            result = np.zeros_like(x, dtype=float)
+            for offset, coefficient in zip(self._offsets, self._mask):
+                result += coefficient * self.a**q * self.derivative(self.a*x-offset, q)
+            for r, coefficient in enumerate(self._operator[:-1]):
+                if coefficient:
+                    result -= coefficient * self.derivative(x, r + q)
+            result /= self._operator[-1]
+            return result.item() if result.ndim == 0 else result
         values = np.zeros(x.shape)
         inside = np.abs(x) < self.support[1]
         points = x[inside]
         frequencies, spectrum = self._fourier_data
         coefficients = (1j * frequencies)**derivative * spectrum
         result = np.empty(points.shape)
-        for start in range(0, len(points), 1024):
-            batch = slice(start, start + 1024)
+        batch_size = max(1, 2_000_000//len(frequencies))
+        for start in range(0, len(points), batch_size):
+            batch = slice(start, start + batch_size)
             phase = np.exp(1j * np.outer(points[batch], frequencies))
             result[batch] = ((phase @ coefficients).real + (0.5 if derivative == 0 else 0)) / self._radius
         values[inside] = result

@@ -1,12 +1,3 @@
-include tests/test_kernel.py
-include tests/test_dyadic.py
-include tests/test_release_regressions.py
-include tests/test_fourier_controlled.py
-include tests/test_advanced_pantograph.py
-include tests/test_fde_evaluation.py
-include tests/test_exact_decomposition.py
-include tests/test_generalized_taylor.py
-include tests/test_package_imports.py
-include tests/test_review_regressions.py
+recursive-include tests test_*.py
 
-include tests/test_math_regressions.py
+include scripts/run_tests.py

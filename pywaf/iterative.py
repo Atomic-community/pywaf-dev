@@ -774,6 +774,10 @@ def eupa(x_out, a=2.0, n_iter=None):
     Support [-1, 1].
     """
     x_out = np.atleast_1d(np.asarray(x_out, dtype=float))
+    if not np.isfinite(a) or a <= 1:
+        raise ValueError('a must be finite and greater than one')
+    if a == 1:
+        return up(x_out, n_iter=18 if n_iter is None else n_iter)
     w = np.log(a)
     shw2 = np.sinh(w / 2)
     ac = w * np.exp(-w / 2) / shw2
@@ -789,6 +793,8 @@ def eupa(x_out, a=2.0, n_iter=None):
 def hupa(x_out, a=2.0, n_iter=None):
     """hup_a(x) = eup_a * eup_a(-x). Support [-2, 2]."""
     x_out = np.atleast_1d(np.asarray(x_out, dtype=float))
+    if not np.isfinite(a) or a <= 1:
+        raise ValueError('a must be finite and greater than one')
 
     n_grid = 4000
     x_ea = np.linspace(-1, 1, n_grid)

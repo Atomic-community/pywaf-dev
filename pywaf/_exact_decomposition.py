@@ -86,7 +86,7 @@ def _make_atom(interval, tilt, radius, degree, modes, transform, *, asymmetric=F
     frequencies = np.pi * np.arange(1, 641 if asymmetric else 257) / radius
 
     def kernel_transform(frequencies):
-        return transform(frequencies) ** (degree + 1)
+        return np.atleast_1d(transform(frequencies)) ** (degree + 1)
 
     series = {}
     basis = _ExactBasis(interval, tilt, (-radius, radius), frequencies,
@@ -246,14 +246,12 @@ def _expand_atom(channels, real, interval, basis):
 
 def _operator_terms(terms, basis, interval):
     for exponent, polynomial in terms.items():
-        # Accept differences from rounding the symbolic operator's roots to floats.
-        root = min(basis.roots, key=lambda candidate: abs(candidate - exponent))
-        tolerance = 16 * np.finfo(float).eps * abs(root)
-        if (abs(root - exponent) > tolerance
-                or abs(root-exponent)*max(map(abs, interval)) > 1e-14
-                or len(polynomial) > basis.roots[root]):
+        # The expression must use a root represented by this atom. Numeric
+        # nearest-neighbour matching can silently turn two close modes into
+        # one, especially when their coefficients are large.
+        if exponent not in basis.roots or len(polynomial) > basis.roots[exponent]:
             raise ValueError("expression contains a mode outside the operator's kernel")
-        yield root, polynomial
+        yield exponent, polynomial
 
 
 def _expand_operator(expression, interval, basis, precision, fourier_cutoff):

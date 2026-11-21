@@ -137,6 +137,7 @@ def test_chan_adic_order_one_matches_ha():
     (2, 3, 3, [0, 1, 8, 24]),
 ])
 def test_chan_adic_general_orders_agree_with_controlled(a, n, level, numerators):
+    pytest.importorskip('flint')
     denominator = a**level
     points = [Fraction(k, denominator) for k in numerators]
     expected, bounds = AtomicKernel.chan_controlled(points, a=a, n=n, atol=1e-12)
@@ -146,6 +147,7 @@ def test_chan_adic_general_orders_agree_with_controlled(a, n, level, numerators)
 
 
 def test_chan_adic_general_orders_return_exact_affine_coefficients():
+    pytest.importorskip('flint')
     assert AtomicKernel.chan_adic(1, 1, a=3, n=3, exact=True) == (
         Fraction(189, 256), Fraction(0),
     )
