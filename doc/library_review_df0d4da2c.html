@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рецензия на pywaf · df0d4da2c</title>
+<style>
+:root { color-scheme: light; --ink: #15292b; --muted: #435c60; --rule: #c4d2d3; --paper: #fcfcf8; --src: #164a9c; --test: #75378a; --doc: #066451; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.03rem/1.58 system-ui, sans-serif; }
+main { max-width: 62rem; margin: auto; padding: 3.2rem clamp(1.05rem, 4vw, 3rem) 4rem; }
+header { border-top: 5px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 1.1rem 0 1.6rem; }
+h1, h2 { line-height: 1.23; text-wrap: pretty; }
+h1 { font-family: Georgia, serif; font-size: clamp(2.2rem, 7vw, 3.5rem); margin: .25rem 0 .45rem; }
+h2 { font-size: 1.28rem; margin: .35rem 0 .55rem; font-weight: 650; }
+header p { color: var(--muted); margin: .35rem 0; }
+header .guide { margin-top: .9rem; font-size: .92rem; }
+ol { margin: 0; padding-left: 2.45rem; }
+li { padding: 1.4rem 0 1.35rem .35rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
+li::marker { font: 600 1.15rem/1.4 system-ui, sans-serif; color: var(--muted); }
+li p { margin: .25rem 0 .75rem; }
+.meta, .refs, .excerpt-head { display: flex; flex-wrap: wrap; align-items: baseline; }
+.meta { gap: .45rem; color: var(--muted); font-size: .83rem; font-weight: 600; }
+.arch { color: #15555a; }
+.priority { font-variant-numeric: tabular-nums; } .p1 { color: #9b3228; }
+code, .source-link, .excerpt-head strong { font-family: ui-monospace, Consolas, monospace; }
+p code, h2 code { font-size: .90em; overflow-wrap: anywhere; }
+.refs { gap: .25rem 1rem; }
+a { color: var(--src); text-decoration: underline; text-underline-offset: .19em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.source-link { font-size: .84rem; overflow-wrap: anywhere; }
+.src { color: var(--src); } .test { color: var(--test); } .doc { color: var(--doc); }
+.excerpt { display: none; margin-top: 1rem; padding: .8rem; border: 1px solid var(--rule); border-left: 3px solid #5b787b; background: #f0f4f3; scroll-margin-top: 1rem; }
+.excerpt:target { display: block; }
+.excerpt-head { justify-content: space-between; gap: .3rem .8rem; font-size: .82rem; }
+.excerpt-head strong { overflow-wrap: anywhere; } .back { margin-left: .5rem; color: var(--muted); }
+pre { margin: .65rem 0 0; padding: .4rem 0; background: #fff; overflow-x: auto; font-size: .83rem; line-height: 1.6; tab-size: 4; }
+.line { display: inline-block; min-width: 100%; }
+.selected { background: #ffecab; color: #18272a; box-shadow: inset 3px 0 #9c6900; }
+.ln { display: inline-block; width: 3.6em; padding-right: .8em; color: #516269; text-align: right; user-select: none; }
+@media (max-width: 36rem) { main { padding-top: 1.4rem; } ol { padding-left: 1.9rem; } h2 { font-size: 1.14rem; } }
+@media print { main { max-width: none; padding: 0; } body { background: white; font-size: 10pt; } li { break-inside: avoid; } .excerpt:target { display: none; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Рецензия на pywaf</h1>
+<p>Коммит <code>df0d4da2c</code> · 24 замечания · 22 ноября 2026 г.</p>
+<p>Архитектурные изменения — пункты 1–6. Ошибки приоритета P1, искажающие численный результат, — пункты 7–10.</p>
+<p class="guide">Ссылки на <span class="src">код</span>, <span class="test">тесты</span> и <span class="doc">документацию</span> показывают фрагмент проверенной редакции. Нужная строка выделена. Из фрагмента можно открыть файл рабочей копии.</p>
+</header>
+<ol>
+<li id="item-1" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура</span><span aria-hidden="true">·</span><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Унифицировать построение ФДУ из <code>FamilySpec</code></h2>
+  <p>Создавать правую часть из <code>fde_terms</code> в одном месте. Семейство с маской и <code>fde_rhs=None</code> принимает <code>solve_fde(..., method='cascade')</code>, а <code>polynomial.evaluate(..., method='cascade')</code> его отклоняет. Проверить оба входа на одной спецификации.</p>
+  <div class="refs"><a class="source-link src" href="#ref-1-1" title="Код · pywaf/fde_iteration.py, строка 56">Код · fde_iteration.py:56</a>
+    <a class="source-link src" href="#ref-1-2" title="Код · pywaf/polynomial.py, строка 33">Код · polynomial.py:33</a>
+    <a class="source-link src" href="#ref-1-3" title="Код · pywaf/polynomial.py, строка 134">Код · polynomial.py:134</a>
+    <a class="source-link test" href="#ref-1-4" title="Тест · tests/test_review_completion.py, строка 59">Тест · test_review_completion.py:59</a></div>
+  <aside id="ref-1-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fde_iteration.py, строка 56">
+  <div class="excerpt-head"><strong>pywaf/fde_iteration.py:56</strong><span><a class="src" href="../pywaf/fde_iteration.py">Открыть файл</a> <a class="back" href="#item-1">К пункту 1</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">54</span><span class="source-text">            self.kappa_sq = 0</span></span>
+<span class="line"><span class="ln" aria-hidden="true">55</span><span class="source-text">            self._rhs = spec.fde_rhs</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">56</span><span class="source-text">            if self._rhs is None and self.terms is not None:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">57</span><span class="source-text">                self._rhs = FDESpec(self.terms, self.support,</span></span>
+<span class="line"><span class="ln" aria-hidden="true">58</span><span class="source-text">                                    order=self.order, kappa_sq=self.kappa_sq).rhs</span></span>
+<span class="line"><span class="ln" aria-hidden="true">59</span><span class="source-text">        if self._rhs is None:</span></span></code></pre>
+</aside>
+  <aside id="ref-1-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/polynomial.py, строка 33">
+  <div class="excerpt-head"><strong>pywaf/polynomial.py:33</strong><span><a class="src" href="../pywaf/polynomial.py">Открыть файл</a> <a class="back" href="#item-1">К пункту 1</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">31</span><span class="source-text">    def fde(self):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">32</span><span class="source-text">        &quot;&quot;&quot;Return the legacy ``(rhs, order, support)`` cascade description.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">33</span><span class="source-text">        if self.fde_rhs is None:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">34</span><span class="source-text">            raise ValueError('No direct FDE is registered for this family')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">35</span><span class="source-text">        return self.fde_rhs, self.fde_order, self.support</span></span>
+<span class="line"><span class="ln" aria-hidden="true">36</span><span class="source-text"></span></span></code></pre>
+</aside>
+  <aside id="ref-1-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/polynomial.py, строка 134">
+  <div class="excerpt-head"><strong>pywaf/polynomial.py:134</strong><span><a class="src" href="../pywaf/polynomial.py">Открыть файл</a> <a class="back" href="#item-1">К пункту 1</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">132</span><span class="source-text">    if method == 'cascade':</span></span>
+<span class="line"><span class="ln" aria-hidden="true">133</span><span class="source-text">        from .fast_af import FastAF</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">134</span><span class="source-text">        spline = FastAF.from_rhs(*spec.fde(), n_iter=n_iter, n_grid=n_grid,</span></span>
+<span class="line"><span class="ln" aria-hidden="true">135</span><span class="source-text">                                 quadrature=quadrature, quadrature_order=quadrature_order,</span></span>
+<span class="line"><span class="ln" aria-hidden="true">136</span><span class="source-text">                                 initial=None, fde_terms=spec.fde_terms)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">137</span><span class="source-text">        return spline.derivative(x, derivative)</span></span></code></pre>
+</aside>
+  <aside id="ref-1-4" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 59">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:59</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-1">К пункту 1</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">57</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">58</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">59</span><span class="source-text">def test_terms_only_family_and_mass():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">60</span><span class="source-text">    base=p.upm_spec(1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">61</span><span class="source-text">    terms=replace(base,fde_rhs=None)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">62</span><span class="source-text">    assert solve_fde(terms,0,method='iterative',n_iter=4) == p.evaluate(0,terms,method='iterative',n_iter=4)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-2" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура</span><span aria-hidden="true">·</span><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Разделить производную сплайна и дискретный наклон</h2>
+  <p>Для <code>up</code> при <code>n=2</code>, <code>n_grid=65</code> и <code>x=0.5</code> вызов <code>evaluate(..., derivative=1, method='iterative')</code> даёт −1, а производная <code>fast_representation</code> той же итерации равна примерно −0,00002657. Определить контракт <code>derivative</code>. Если нужны обе величины, дать им отдельные имена и проверить каждую по её определению.</p>
+  <div class="refs"><a class="source-link src" href="#ref-2-1" title="Код · pywaf/fde_iteration.py, строка 137">Код · fde_iteration.py:137</a>
+    <a class="source-link src" href="#ref-2-2" title="Код · pywaf/fde_iteration.py, строка 125">Код · fde_iteration.py:125</a>
+    <a class="source-link test" href="#ref-2-3" title="Тест · tests/test_review_completion.py, строка 53">Тест · test_review_completion.py:53</a></div>
+  <aside id="ref-2-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fde_iteration.py, строка 137">
+  <div class="excerpt-head"><strong>pywaf/fde_iteration.py:137</strong><span><a class="src" href="../pywaf/fde_iteration.py">Открыть файл</a> <a class="back" href="#item-2">К пункту 2</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">135</span><span class="source-text">    def evaluate(self, x, n=10, *, derivative=0, method='cascade'):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">136</span><span class="source-text">        &quot;&quot;&quot;Evaluate the selected iterate or an arbitrary-order derivative.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">137</span><span class="source-text">        if method == 'iterative' and derivative == 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">138</span><span class="source-text">            _, slopes, _ = self.perfect_splines(n, method=method)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">139</span><span class="source-text">            points = np.asarray(x, dtype=float)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">140</span><span class="source-text">            result = np.interp(points.reshape(-1), self._grid(), slopes, left=0, right=0).reshape(points.shape)</span></span></code></pre>
+</aside>
+  <aside id="ref-2-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fde_iteration.py, строка 125">
+  <div class="excerpt-head"><strong>pywaf/fde_iteration.py:125</strong><span><a class="src" href="../pywaf/fde_iteration.py">Открыть файл</a> <a class="back" href="#item-2">К пункту 2</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">123</span><span class="source-text">                representation._previous = previous</span></span>
+<span class="line"><span class="ln" aria-hidden="true">124</span><span class="source-text">        elif method == 'iterative':</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">125</span><span class="source-text">            values, _, _ = self.perfect_splines(n, method='iterative')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">126</span><span class="source-text">            representation = FastAF(</span></span>
+<span class="line"><span class="ln" aria-hidden="true">127</span><span class="source-text">                self._grid(), values, self.support,</span></span>
+<span class="line"><span class="ln" aria-hidden="true">128</span><span class="source-text">                fde_terms=self.terms, fde_order=self.order, kappa_sq=self.kappa_sq,</span></span></code></pre>
+</aside>
+  <aside id="ref-2-3" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 53">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:53</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-2">К пункту 2</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">51</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">52</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">53</span><span class="source-text">def test_two_first_derivative_entry_points_agree():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">54</span><span class="source-text">    process=FDEIteration(p.upm_spec(1),n_grid=65)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">55</span><span class="source-text">    _,slopes,_=process.perfect_splines(2,method='iterative')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">56</span><span class="source-text">    assert process.evaluate(.5,n=2,derivative=1,method='iterative') == slopes[48]</span></span></code></pre>
+</aside>
+</li>
+<li id="item-3" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура</span><span aria-hidden="true">·</span><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Хранить узлы конечной итерации отдельно от интерполятора</h2>
+  <p>При продолжении каскада передавать значения в исходных узлах, включая оба конца сетки, и делитель нормировки. Сейчас <code>FastAF</code> для узлов со значениями <code>[3, 3, 3]</code> возвращает <code>[3, 3, 0]</code>. Для начального профиля, равного единице на [−1, 1], при <code>normalize=None</code> и <code>n_grid=17</code> прямой и пошаговый расчёты на первой итерации в точке 0,25 дают 1,5 и 1,333333.</p>
+  <div class="refs"><a class="source-link src" href="#ref-3-1" title="Код · pywaf/fde_iteration.py, строка 109">Код · fde_iteration.py:109</a>
+    <a class="source-link src" href="#ref-3-2" title="Код · pywaf/fast_af.py, строка 36">Код · fast_af.py:36</a>
+    <a class="source-link src" href="#ref-3-3" title="Код · pywaf/fast_af.py, строка 191">Код · fast_af.py:191</a></div>
+  <aside id="ref-3-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fde_iteration.py, строка 109">
+  <div class="excerpt-head"><strong>pywaf/fde_iteration.py:109</strong><span><a class="src" href="../pywaf/fde_iteration.py">Открыть файл</a> <a class="back" href="#item-3">К пункту 3</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">107</span><span class="source-text">        if method == 'cascade':</span></span>
+<span class="line"><span class="ln" aria-hidden="true">108</span><span class="source-text">            previous = self.fast_representation(n-1, method=method) if n else None</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">109</span><span class="source-text">            seed = previous if previous is not None else self.initial</span></span>
+<span class="line"><span class="ln" aria-hidden="true">110</span><span class="source-text">            steps = 1 if previous is not None else 0</span></span>
+<span class="line"><span class="ln" aria-hidden="true">111</span><span class="source-text">            if isinstance(self.spec, FDESpec):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">112</span><span class="source-text">                representation = FastAF.from_fde(</span></span></code></pre>
+</aside>
+  <aside id="ref-3-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fast_af.py, строка 36">
+  <div class="excerpt-head"><strong>pywaf/fast_af.py:36</strong><span><a class="src" href="../pywaf/fast_af.py">Открыть файл</a> <a class="back" href="#item-3">К пункту 3</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">34</span><span class="source-text">        u = (x[j] - x0) / h</span></span>
+<span class="line"><span class="ln" aria-hidden="true">35</span><span class="source-text">        idx = int(np.floor(u))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">36</span><span class="source-text">        if idx &lt; 0 or idx &gt;= n - 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">37</span><span class="source-text">            out[j] = 0.0</span></span>
+<span class="line"><span class="ln" aria-hidden="true">38</span><span class="source-text">        else:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">39</span><span class="source-text">            dx = x[j] - (x0 + idx * h)</span></span></code></pre>
+</aside>
+  <aside id="ref-3-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fast_af.py, строка 191">
+  <div class="excerpt-head"><strong>pywaf/fast_af.py:191</strong><span><a class="src" href="../pywaf/fast_af.py">Открыть файл</a> <a class="back" href="#item-3">К пункту 3</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">189</span><span class="source-text">        dx = coordinates - (self.x0 + idx * self.h)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">190</span><span class="source-text">        y = ((self.C[0, idx] * dx + self.C[1, idx]) * dx + self.C[2, idx]) * dx + self.C[3, idx]</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">191</span><span class="source-text">        values = np.where((u &gt;= 0) &amp; (u &lt; self.n - 1), y, 0.0)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">192</span><span class="source-text">        return self._restore_shape(values, points)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">193</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">194</span><span class="source-text">    def _first_derivative(self, x):</span></span></code></pre>
+</aside>
+</li>
+<li id="item-4" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура</span><span aria-hidden="true">·</span><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Согласовать область параметров и тип результата <code>eupa</code> и <code>hupa</code></h2>
+  <p>Зафиксировать область a &gt; 0 и предельные значения при a = 1 для обычного, итеративного и сертифицированного методов. <code>eupa_controlled</code> воспроизводит предел <code>up</code>, а два других входа отклоняют a = 1. Вещественная <code>eupa</code> также возвращает число типа <code>complex</code>, которое отклоняет <code>Window</code>. Проверить параметры ½, 1 и 2 и построение окна из <code>AtomicKernel.eupa</code>.</p>
+  <div class="refs"><a class="source-link src" href="#ref-4-1" title="Код · pywaf/exponential.py, строка 43">Код · exponential.py:43</a>
+    <a class="source-link src" href="#ref-4-2" title="Код · pywaf/iterative.py, строка 777">Код · iterative.py:777</a>
+    <a class="source-link src" href="#ref-4-3" title="Код · pywaf/_fourier_controlled.py, строка 399">Код · _fourier_controlled.py:399</a>
+    <a class="source-link src" href="#ref-4-4" title="Код · pywaf/window.py, строка 64">Код · window.py:64</a></div>
+  <aside id="ref-4-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/exponential.py, строка 43">
+  <div class="excerpt-head"><strong>pywaf/exponential.py:43</strong><span><a class="src" href="../pywaf/exponential.py">Открыть файл</a> <a class="back" href="#item-4">К пункту 4</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">41</span><span class="source-text">def eupa(x, a=2.0, nsum=100, nprod=10, *, derivative=0):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">42</span><span class="source-text">    &quot;&quot;&quot;Evaluate ``eup_a`` or one of its derivatives.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">43</span><span class="source-text">    if not np.isfinite(a) or a &lt;= 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">44</span><span class="source-text">        raise ValueError('a must be finite and greater than one')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">45</span><span class="source-text">    return hermitian_series(</span></span>
+<span class="line"><span class="ln" aria-hidden="true">46</span><span class="source-text">        x, lambda t, depth: ft_eupa(t, a, depth), 1,</span></span></code></pre>
+</aside>
+  <aside id="ref-4-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/iterative.py, строка 777">
+  <div class="excerpt-head"><strong>pywaf/iterative.py:777</strong><span><a class="src" href="../pywaf/iterative.py">Открыть файл</a> <a class="back" href="#item-4">К пункту 4</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">775</span><span class="source-text">    &quot;&quot;&quot;</span></span>
+<span class="line"><span class="ln" aria-hidden="true">776</span><span class="source-text">    x_out = np.atleast_1d(np.asarray(x_out, dtype=float))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">777</span><span class="source-text">    if not np.isfinite(a) or a &lt;= 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">778</span><span class="source-text">        raise ValueError('a must be finite and greater than one')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">779</span><span class="source-text">    if a == 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">780</span><span class="source-text">        return up(x_out, n_iter=18 if n_iter is None else n_iter)</span></span></code></pre>
+</aside>
+  <aside id="ref-4-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_fourier_controlled.py, строка 399">
+  <div class="excerpt-head"><strong>pywaf/_fourier_controlled.py:399</strong><span><a class="src" href="../pywaf/_fourier_controlled.py">Открыть файл</a> <a class="back" href="#item-4">К пункту 4</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">397</span><span class="source-text">def controlled_fourier(x, a, *, trig, paired, derivative, atol, max_terms):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">398</span><span class="source-text">    a = _as_fraction(a, 'a')</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">399</span><span class="source-text">    if (trig and (a &lt; 0 or (a &gt; 0 and a.denominator == 1))) or (not trig and a &lt;= 0):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">400</span><span class="source-text">        raise ValueError('a must be nonnegative and not a positive integer' if trig else 'a must be positive')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">401</span><span class="source-text">    order = _integer(derivative, 'derivative', 0)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">402</span><span class="source-text">    max_terms = _integer(max_terms, 'max_terms', 1)</span></span></code></pre>
+</aside>
+  <aside id="ref-4-4" class="excerpt" tabindex="-1" aria-label="Код · pywaf/window.py, строка 64">
+  <div class="excerpt-head"><strong>pywaf/window.py:64</strong><span><a class="src" href="../pywaf/window.py">Открыть файл</a> <a class="back" href="#item-4">К пункту 4</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">62</span><span class="source-text">        if inside.any():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">63</span><span class="source-text">            samples = np.asarray(self._profile(points[inside]))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">64</span><span class="source-text">            if np.iscomplexobj(samples):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">65</span><span class="source-text">                raise ValueError('profile must return real values')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">66</span><span class="source-text">            values[inside] = np.asarray(samples, dtype=float) / self._divisor</span></span>
+<span class="line"><span class="ln" aria-hidden="true">67</span><span class="source-text">        return values.item() if points.ndim == 0 else values</span></span></code></pre>
+</aside>
+</li>
+<li id="item-5" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура</span><span aria-hidden="true">·</span><span>Вейвлеты</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Переиспользовать устойчивую спектральную маску в <code>GenWavelet.gk</code></h2>
+  <p>Вычислять маску в одном месте с учётом масштаба аргумента. Вейвлетная реализация вычитает почти равные косинусы. На уровне публичного API ошибка видна в <code>GenWavelet.gk(1e-8).H([0, .1])</code> — оба значения равны <code>NaN</code>. Проверить и ядро в нуле, и построенный из него фильтр.</p>
+  <div class="refs"><a class="source-link src" href="#ref-5-1" title="Код · pywaf/genwavelet.py, строка 80">Код · genwavelet.py:80</a>
+    <a class="source-link src" href="#ref-5-2" title="Код · pywaf/trigonometric.py, строка 74">Код · trigonometric.py:74</a></div>
+  <aside id="ref-5-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/genwavelet.py, строка 80">
+  <div class="excerpt-head"><strong>pywaf/genwavelet.py:80</strong><span><a class="src" href="../pywaf/genwavelet.py">Открыть файл</a> <a class="back" href="#item-5">К пункту 5</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">78</span><span class="source-text">        near = np.abs(k ** 2 - 9 * s ** 2) &lt; 1e-7</span></span>
+<span class="line"><span class="ln" aria-hidden="true">79</span><span class="source-text">        sl = np.where(near, k / 3.0 - 1e-4, s)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">80</span><span class="source-text">        return k ** 2 * (np.cos(2 * sl) - C) / ((1 - C) * (k ** 2 - 9 * sl ** 2))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">81</span><span class="source-text">    return M</span></span>
+<span class="line"><span class="ln" aria-hidden="true">82</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">83</span><span class="source-text"></span></span></code></pre>
+</aside>
+  <aside id="ref-5-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/trigonometric.py, строка 74">
+  <div class="excerpt-head"><strong>pywaf/trigonometric.py:74</strong><span><a class="src" href="../pywaf/trigonometric.py">Открыть файл</a> <a class="back" href="#item-5">К пункту 5</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">72</span><span class="source-text">    normalizer = np.sinc(half_argument/np.pi)**2</span></span>
+<span class="line"><span class="ln" aria-hidden="true">73</span><span class="source-text">    for j in range(1, nprod+1):</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">74</span><span class="source-text">        frequency = t*h*3.0**(-j)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">75</span><span class="source-text">        result *= (np.sinc((half_argument+frequency)/np.pi)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">76</span><span class="source-text">                   * np.sinc((half_argument-frequency)/np.pi)/normalizer)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">77</span><span class="source-text">    return result</span></span></code></pre>
+</aside>
+</li>
+<li id="item-6" tabindex="-1">
+  <div class="meta"><span class="arch">Архитектура тестов</span><span aria-hidden="true">·</span><span>Приложения</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Сделать <code>full</code> проверкой полной установки</h2>
+  <p>В режиме <code>full</code> проверять доступность FLINT, SymPy и Numba перед запуском. Сейчас <code>pytest.importorskip</code> позволяет получить успешный код завершения с пропущенными группами. Последний полный запуск с установленными расширениями действительно прошёл без пропусков.</p>
+  <div class="refs"><a class="source-link src" href="#ref-6-1" title="Код · scripts/run_tests.py, строка 11">Код · run_tests.py:11</a>
+    <a class="source-link test" href="#ref-6-2" title="Тест · tests/test_fourier_controlled.py, строка 78">Тест · test_fourier_controlled.py:78</a></div>
+  <aside id="ref-6-1" class="excerpt" tabindex="-1" aria-label="Код · scripts/run_tests.py, строка 11">
+  <div class="excerpt-head"><strong>scripts/run_tests.py:11</strong><span><a class="src" href="../scripts/run_tests.py">Открыть файл</a> <a class="back" href="#item-6">К пункту 6</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">9</span><span class="source-text">if len(sys.argv) != 2 or sys.argv[1] not in ('base', 'full'):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">10</span><span class="source-text">    raise SystemExit('usage: python scripts/run_tests.py {base|full}')</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">11</span><span class="source-text">if sys.argv[1] == 'base':</span></span>
+<span class="line"><span class="ln" aria-hidden="true">12</span><span class="source-text">    os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'</span></span>
+<span class="line"><span class="ln" aria-hidden="true">13</span><span class="source-text">    for module in ('flint', 'sympy', 'numba'):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">14</span><span class="source-text">        sys.modules[module] = None</span></span></code></pre>
+</aside>
+  <aside id="ref-6-2" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_fourier_controlled.py, строка 78">
+  <div class="excerpt-head"><strong>tests/test_fourier_controlled.py:78</strong><span><a class="test" href="../tests/test_fourier_controlled.py">Открыть файл</a> <a class="back" href="#item-6">К пункту 6</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">76</span><span class="source-text">])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">77</span><span class="source-text">def test_controlled_fourier_agrees_with_integral_spline(name, a, shift, paired):</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">78</span><span class="source-text">    pytest.importorskip('flint')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">79</span><span class="source-text">    radius = 2 if paired else 1</span></span>
+<span class="line"><span class="ln" aria-hidden="true">80</span><span class="source-text">    xs = radius*np.array([[-0.91, -0.39, -0.12], [0, 0.19, 0.56]])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">81</span><span class="source-text">    spline = _integral_spline(shift, paired)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-7" tabindex="-1">
+  <div class="meta"><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p1">P1</span></div>
+  <h2>Сохранить единичную площадь при смене единиц измерения</h2>
+  <p>У <code>f_h(x) = up(x/h)/h</code> площадь равна 1 для любого h &gt; 0. На 4097 точках после восьми итераций расчёт с <code>normalize='area'</code> даёт 1 при h = 1 и 2,78·10⁻¹⁷ при h = 4096. Устранить абсолютный порог, стабилизировать масштаб промежуточных итераций и обрабатывать нулевую массу явно. Повторить один расчёт в обоих масштабах.</p>
+  <div class="refs"><a class="source-link src" href="#ref-7-1" title="Код · pywaf/iterative.py, строка 76">Код · iterative.py:76</a>
+    <a class="source-link src" href="#ref-7-2" title="Код · pywaf/iterative.py, строка 257">Код · iterative.py:257</a></div>
+  <aside id="ref-7-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/iterative.py, строка 76">
+  <div class="excerpt-head"><strong>pywaf/iterative.py:76</strong><span><a class="src" href="../pywaf/iterative.py">Открыть файл</a> <a class="back" href="#item-7">К пункту 7</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">74</span><span class="source-text">    x_seq = np.linspace(left, right, n, endpoint=False) + dx / 2</span></span>
+<span class="line"><span class="ln" aria-hidden="true">75</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">76</span><span class="source-text">    if abs(integral) &gt; 1e-15:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">77</span><span class="source-text">        seq_n = seq / integral</span></span>
+<span class="line"><span class="ln" aria-hidden="true">78</span><span class="source-text">        deriv_n = deriv_seq / (dx * integral)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">79</span><span class="source-text">    else:</span></span></code></pre>
+</aside>
+  <aside id="ref-7-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/iterative.py, строка 257">
+  <div class="excerpt-head"><strong>pywaf/iterative.py:257</strong><span><a class="src" href="../pywaf/iterative.py">Открыть файл</a> <a class="back" href="#item-7">К пункту 7</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">255</span><span class="source-text">    if spec.kappa_sq:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">256</span><span class="source-text">        derivative *= float(width)/len(seq)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">257</span><span class="source-text">    return _seq_to_functions(seq, derivative, support, x_out, normalize)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">258</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">259</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">260</span><span class="source-text">def _iterate_mixed_direct(growth_factor, sections, support, n_iter, x_out):</span></span></code></pre>
+</aside>
+</li>
+<li id="item-8" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p1">P1</span></div>
+  <h2>Сохранять старший коэффициент в <code>OperatorAtom.from_operator</code></h2>
+  <p>Брать коэффициент из <code>polynomial.LC()</code>, а кратности — из разложения на множители. Для полинома 2D − 1 над целыми сейчас строится D − ½. Сравнить <code>atom.lhs(x)</code> с <code>2*atom.derivative(x, 1) - atom(x)</code>. Сравнение двух сторон одного внутреннего ФДУ пропускает общий ошибочный множитель.</p>
+  <div class="refs"><a class="source-link src" href="#ref-8-1" title="Код · pywaf/operator_atom.py, строка 113">Код · operator_atom.py:113</a>
+    <a class="source-link test" href="#ref-8-2" title="Тест · tests/test_exact_decomposition.py, строка 114">Тест · test_exact_decomposition.py:114</a></div>
+  <aside id="ref-8-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 113">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:113</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-8">К пункту 8</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">111</span><span class="source-text">            raise ValueError(&quot;operator coefficients must be finite and real&quot;)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">112</span><span class="source-text">        # Square-free factorization preserves multiplicities before approximation.</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">113</span><span class="source-text">        leading, factors = polynomial.sqf_list()</span></span>
+<span class="line"><span class="ln" aria-hidden="true">114</span><span class="source-text">        roots = {complex(root): m for factor, m in factors for root in factor.nroots(n=30)}</span></span>
+<span class="line"><span class="ln" aria-hidden="true">115</span><span class="source-text">        if sum(roots.values()) != polynomial.degree():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">116</span><span class="source-text">            raise ValueError(&quot;distinct operator roots could not be represented numerically&quot;)</span></span></code></pre>
+</aside>
+  <aside id="ref-8-2" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_exact_decomposition.py, строка 114">
+  <div class="excerpt-head"><strong>tests/test_exact_decomposition.py:114</strong><span><a class="test" href="../tests/test_exact_decomposition.py">Открыть файл</a> <a class="back" href="#item-8">К пункту 8</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">112</span><span class="source-text">    points = np.linspace(*atom.support, 75)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">113</span><span class="source-text">    lhs = atom.lhs(points)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">114</span><span class="source-text">    np.testing.assert_allclose(atom.rhs(points), lhs, atol=1e-12*np.max(abs(lhs)), rtol=0)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">115</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">116</span><span class="source-text">    modes = atom.modes()</span></span>
+<span class="line"><span class="ln" aria-hidden="true">117</span><span class="source-text">    assert len(modes) == order</span></span></code></pre>
+</aside>
+</li>
+<li id="item-9" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p1">P1</span></div>
+  <h2>Сохранять различные точные показатели в <code>ExpPoly</code> и <code>decompose.exact</code></h2>
+  <p>Проверять принадлежность моды ядру оператора до округления показателей. Если выбранное представление теряет различие, сообщать об этом. При преобразовании ключей словаря в <code>complex</code> второй полином перезаписывает первый. Для E(x) = exp(x) − exp((1 + 2⁻⁶⁰)x) с рациональными показателями библиотека возвращает E(0) = −1 при точном значении 0.</p>
+  <div class="refs"><a class="source-link src" href="#ref-9-1" title="Код · pywaf/_exppoly.py, строка 138">Код · _exppoly.py:138</a>
+    <a class="source-link src" href="#ref-9-2" title="Код · pywaf/_exact_decomposition.py, строка 30">Код · _exact_decomposition.py:30</a></div>
+  <aside id="ref-9-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_exppoly.py, строка 138">
+  <div class="excerpt-head"><strong>pywaf/_exppoly.py:138</strong><span><a class="src" href="../pywaf/_exppoly.py">Открыть файл</a> <a class="back" href="#item-9">К пункту 9</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">136</span><span class="source-text">        &quot;&quot;&quot;Evaluate at real points, with a real result for real expressions.&quot;&quot;&quot;</span></span>
+<span class="line"><span class="ln" aria-hidden="true">137</span><span class="source-text">        x = np.asarray(x, dtype=float)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">138</span><span class="source-text">        terms = {complex(root): np.asarray(p, dtype=complex) for root, p in self.terms.items()}</span></span>
+<span class="line"><span class="ln" aria-hidden="true">139</span><span class="source-text">        values = np.zeros(x.shape, dtype=complex)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">140</span><span class="source-text">        for root, coeffs in terms.items():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">141</span><span class="source-text">            values += np.polynomial.polynomial.polyval(x, coeffs) * np.exp(root * x)</span></span></code></pre>
+</aside>
+  <aside id="ref-9-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_exact_decomposition.py, строка 30">
+  <div class="excerpt-head"><strong>pywaf/_exact_decomposition.py:30</strong><span><a class="src" href="../pywaf/_exact_decomposition.py">Открыть файл</a> <a class="back" href="#item-9">К пункту 9</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">28</span><span class="source-text">    if not isinstance(expression, ExpPoly):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">29</span><span class="source-text">        raise TypeError(&quot;exact() expects an ExpPoly expression&quot;)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">30</span><span class="source-text">    roots = {complex(root): np.asarray(p, dtype=complex) for root, p in expression.terms.items()}</span></span>
+<span class="line"><span class="ln" aria-hidden="true">31</span><span class="source-text">    if any(not np.isfinite(root) or not np.all(np.isfinite(p)) for root, p in roots.items()):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">32</span><span class="source-text">        raise ValueError(&quot;exact() requires finite exponents and coefficients&quot;)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">33</span><span class="source-text">    return roots</span></span></code></pre>
+</aside>
+</li>
+<li id="item-10" tabindex="-1">
+  <div class="meta"><span>Приложения</span><span aria-hidden="true">·</span><span class="priority p1">P1</span></div>
+  <h2>Сохранять комплексные столбцы в матрице сдвигов МНК</h2>
+  <p>Выбирать тип матрицы по значениям базисной функции. При разложении i·up(x) по единственному элементу i·up(x) коэффициент равен 1, невязка равна 0. Реализация возвращает коэффициент 0 и ошибку около 1. Добавить комплексный базис в регрессию, которая сейчас проверяет только комплексную цель.</p>
+  <div class="refs"><a class="source-link src" href="#ref-10-1" title="Код · pywaf/decompose.py, строка 64">Код · decompose.py:64</a>
+    <a class="source-link test" href="#ref-10-2" title="Тест · tests/test_review_completion.py, строка 40">Тест · test_review_completion.py:40</a></div>
+  <aside id="ref-10-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/decompose.py, строка 64">
+  <div class="excerpt-head"><strong>pywaf/decompose.py:64</strong><span><a class="src" href="../pywaf/decompose.py">Открыть файл</a> <a class="back" href="#item-10">К пункту 10</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">62</span><span class="source-text">    x = np.atleast_1d(np.asarray(x, dtype=float))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">63</span><span class="source-text">    k_values = np.asarray(k_values, dtype=float)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">64</span><span class="source-text">    return np.column_stack([np.asarray(phi(x - k * h), dtype=float) for k in k_values])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">65</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">66</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">67</span><span class="source-text">def decompose_function_by_shifts(func, phi, h, interval, k_min, k_max,</span></span></code></pre>
+</aside>
+  <aside id="ref-10-2" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 40">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:40</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-10">К пункту 10</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">38</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">39</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">40</span><span class="source-text">def test_complex_fit_retains_target():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">41</span><span class="source-text">    fit=decompose.decompose_function_by_shifts(lambda x:1j*K.up(x),K.up,1,(-1,1),0,0,n_samples=33)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">42</span><span class="source-text">    assert fit['coeffs'][0] == pytest.approx(1j)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">43</span><span class="source-text">    assert fit['max_abs_error'] &lt; 1e-12</span></span></code></pre>
+</aside>
+</li>
+<li id="item-11" tabindex="-1">
+  <div class="meta"><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Проверять совместимость маски после объединения одинаковых сдвигов</h2>
+  <p>Для y′(x) = c[y(2x + 1) − y(2x − 1)] интегрирование с весом x при ненулевой массе требует c = 2. Сейчас конструктор принимает точное c = 2 + 10⁻¹⁵ и отклоняет правильный коэффициент 2, записанный как два слагаемых +1 при одном сдвиге. Объединять такие слагаемые и проверять доступные рациональные моментные условия точно.</p>
+  <div class="refs"><a class="source-link src" href="#ref-11-1" title="Код · pywaf/operator_atom.py, строка 131">Код · operator_atom.py:131</a>
+    <a class="source-link src" href="#ref-11-2" title="Код · pywaf/operator_atom.py, строка 160">Код · operator_atom.py:160</a>
+    <a class="source-link src" href="#ref-11-3" title="Код · pywaf/operator_atom.py, строка 168">Код · operator_atom.py:168</a></div>
+  <aside id="ref-11-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 131">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:131</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-11">К пункту 11</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">129</span><span class="source-text">        from fractions import Fraction</span></span>
+<span class="line"><span class="ln" aria-hidden="true">130</span><span class="source-text">        if spec.order == 1 and spec.operator == {1: 1}:</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">131</span><span class="source-text">            mass_rhs = sum(Fraction(c) / Fraction(a) for a, _, c in spec.terms)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">132</span><span class="source-text">            if mass_rhs != 0:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">133</span><span class="source-text">                raise ValueError('the first-order mask violates the zero-integral moment condition')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">134</span><span class="source-text">        scales = {float(term[0]) for term in spec.terms}</span></span></code></pre>
+</aside>
+  <aside id="ref-11-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 160">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:160</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-11">К пункту 11</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">158</span><span class="source-text">        supplied = sorted((float(shift), float(coefficient))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">159</span><span class="source-text">                          for _, shift, coefficient in spec.terms)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">160</span><span class="source-text">        if len(expected) != len(supplied):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">161</span><span class="source-text">            raise ValueError('The RHS is not the mask generated by the differential operator')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">162</span><span class="source-text">        locations = np.array([t for t, _ in supplied])/h</span></span>
+<span class="line"><span class="ln" aria-hidden="true">163</span><span class="source-text">        targets = np.array([t for t, _ in expected])/h</span></span></code></pre>
+</aside>
+  <aside id="ref-11-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 168">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:168</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-11">К пункту 11</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">166</span><span class="source-text">        magnitude = np.max(np.abs(reference))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">167</span><span class="source-text">        if (not np.allclose(locations, targets, rtol=1e-13, atol=1e-13)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">168</span><span class="source-text">                or not np.allclose(weights/magnitude, reference/magnitude,</span></span>
+<span class="line"><span class="ln" aria-hidden="true">169</span><span class="source-text">                                   rtol=1e-14, atol=1e-15)):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">170</span><span class="source-text">            raise ValueError('The RHS is not the mask generated by the differential operator')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">171</span><span class="source-text">        return atom</span></span></code></pre>
+</aside>
+</li>
+<li id="item-12" tabindex="-1">
+  <div class="meta"><span>Приложения</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Вычислять сдвиги в <code>decompose.exact</code> в локальных координатах</h2>
+  <p>При больших x/h соседние целые индексы сливаются в <code>binary64</code> ещё при вычислении <code>x - h*k</code>. При h = 1 разложение константы 1 возвращает на концах интервала [2⁵³, 2⁵³ + 2] значения <code>[2, 1]</code>. Использовать локальную координату или явно обозначить границу представимого диапазона.</p>
+  <div class="refs"><a class="source-link src" href="#ref-12-1" title="Код · pywaf/_exact_decomposition.py, строка 183">Код · _exact_decomposition.py:183</a></div>
+  <aside id="ref-12-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_exact_decomposition.py, строка 183">
+  <div class="excerpt-head"><strong>pywaf/_exact_decomposition.py:183</strong><span><a class="src" href="../pywaf/_exact_decomposition.py">Открыть файл</a> <a class="back" href="#item-12">К пункту 12</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">181</span><span class="source-text">        for start in range(0, len(points), 256):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">182</span><span class="source-text">            batch = slice(start, start + 256)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">183</span><span class="source-text">            atoms = evaluate(points[batch, None] - self.h * self.k)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">184</span><span class="source-text">            values[batch] = atoms @ self._scaled_coeffs</span></span>
+<span class="line"><span class="ln" aria-hidden="true">185</span><span class="source-text">            if not operator_atom:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">186</span><span class="source-text">                values[batch] *= np.exp(self.basis.tilt * points[batch])</span></span></code></pre>
+</aside>
+</li>
+<li id="item-13" tabindex="-1">
+  <div class="meta"><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Соблюдать <code>use_fde_derivatives=False</code> при наличии предшественника</h2>
+  <p>После выбора контракта производной проверить флаг во всех ветках <code>FastAF.derivative</code>. Сейчас сохранённая предыдущая итерация включает рекурсию ФДУ независимо от флага. Для теста выбрать точку, где производная кубического сплайна и результат рекурсии различаются.</p>
+  <div class="refs"><a class="source-link src" href="#ref-13-1" title="Код · pywaf/fast_af.py, строка 220">Код · fast_af.py:220</a>
+    <a class="source-link src" href="#ref-13-2" title="Код · pywaf/fast_af.py, строка 228">Код · fast_af.py:228</a></div>
+  <aside id="ref-13-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fast_af.py, строка 220">
+  <div class="excerpt-head"><strong>pywaf/fast_af.py:220</strong><span><a class="src" href="../pywaf/fast_af.py">Открыть файл</a> <a class="back" href="#item-13">К пункту 13</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">218</span><span class="source-text">        if derivative == 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">219</span><span class="source-text">            return self._first_derivative(x)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">220</span><span class="source-text">        if self._previous is not None and self.fde_terms is not None and derivative &gt;= self.fde_order:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">221</span><span class="source-text">            q = derivative-self.fde_order</span></span>
+<span class="line"><span class="ln" aria-hidden="true">222</span><span class="source-text">            points = np.asarray(x, dtype=float)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">223</span><span class="source-text">            result = sum(c*a**q*self._previous.derivative(a*points+b, q)</span></span></code></pre>
+</aside>
+  <aside id="ref-13-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fast_af.py, строка 228">
+  <div class="excerpt-head"><strong>pywaf/fast_af.py:228</strong><span><a class="src" href="../pywaf/fast_af.py">Открыть файл</a> <a class="back" href="#item-13">К пункту 13</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">226</span><span class="source-text">                result -= self.kappa_sq*self.derivative(points, derivative-2)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">227</span><span class="source-text">            return self._restore_shape(np.asarray(result).reshape(-1), points)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">228</span><span class="source-text">        if (self.use_fde_derivatives and self.fde_terms is not None</span></span>
+<span class="line"><span class="ln" aria-hidden="true">229</span><span class="source-text">                and derivative &gt;= self.fde_order):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">230</span><span class="source-text">            points = np.asarray(x, dtype=float)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">231</span><span class="source-text">            result = np.zeros_like(points)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-14" tabindex="-1">
+  <div class="meta"><span>Решатель</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Сопоставлять сетку и носитель с учётом шага</h2>
+  <p>Относительный допуск к абсолютным координатам принимает сетку от 1 000 000 до 1 000 002 для носителя от 1 000 005 до 1 000 007. Объект возвращает ненулевое значение вне своего <code>support</code>. Привязать проверку к шагу и точности представления концов.</p>
+  <div class="refs"><a class="source-link src" href="#ref-14-1" title="Код · pywaf/fast_af.py, строка 132">Код · fast_af.py:132</a></div>
+  <aside id="ref-14-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/fast_af.py, строка 132">
+  <div class="excerpt-head"><strong>pywaf/fast_af.py:132</strong><span><a class="src" href="../pywaf/fast_af.py">Открыть файл</a> <a class="back" href="#item-14">К пункту 14</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">130</span><span class="source-text">        x = np.asarray(x, dtype=float)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">131</span><span class="source-text">        support = tuple(map(float, support))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">132</span><span class="source-text">        if (len(x) &lt; 2 or not np.isclose(x[0], support[0])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">133</span><span class="source-text">                or not np.isclose(x[-1], support[1])):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">134</span><span class="source-text">            raise ValueError('the sample grid endpoints must match the declared support')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">135</span><span class="source-text">        cs = CubicSpline(x, vals)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-15" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Исправить ось произведения в <code>ft_pim</code> и <code>ft_g_a</code></h2>
+  <p>Для входа формы <code>(2, 2)</code> при <code>nprod=10</code> возвращается форма <code>(2, 10)</code>. При <code>nprod=2</code> форма совпадает случайно, но значения отличаются от скалярных. Добавить оба спектра в поэлементную проверку при разных глубинах произведения.</p>
+  <div class="refs"><a class="source-link src" href="#ref-15-1" title="Код · pywaf/polynomial.py, строка 486">Код · polynomial.py:486</a>
+    <a class="source-link src" href="#ref-15-2" title="Код · pywaf/polynomial.py, строка 649">Код · polynomial.py:649</a>
+    <a class="source-link test" href="#ref-15-3" title="Тест · tests/test_review_completion.py, строка 106">Тест · test_review_completion.py:106</a></div>
+  <aside id="ref-15-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/polynomial.py, строка 486">
+  <div class="excerpt-head"><strong>pywaf/polynomial.py:486</strong><span><a class="src" href="../pywaf/polynomial.py">Открыть файл</a> <a class="back" href="#item-15">К пункту 15</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">484</span><span class="source-text">    powers = np.power.outer(2*m, np.linspace(1, nprod, nprod))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">485</span><span class="source-text">    mask = pi_mask(m)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">486</span><span class="source-text">    return np.prod(mask(np.divide.outer(t, powers)), axis=1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">487</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">488</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">489</span><span class="source-text">def pim(x, m=2, nsum=100, nprod=10):</span></span></code></pre>
+</aside>
+  <aside id="ref-15-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/polynomial.py, строка 649">
+  <div class="excerpt-head"><strong>pywaf/polynomial.py:649</strong><span><a class="src" href="../pywaf/polynomial.py">Открыть файл</a> <a class="back" href="#item-15">К пункту 15</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">647</span><span class="source-text">    factors = (np.sinc(scaled/np.pi)*np.sinc(2*scaled/np.pi)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">648</span><span class="source-text">               *np.sinc(3*scaled/np.pi))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">649</span><span class="source-text">    return np.prod(factors, axis=1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">650</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">651</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">652</span><span class="source-text">def g_a_spec(a):</span></span></code></pre>
+</aside>
+  <aside id="ref-15-3" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 106">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:106</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-15">К пункту 15</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">104</span><span class="source-text">@pytest.mark.parametrize('name', ['ft_up','ft_upm','ft_fpmn','ft_chan','ft_eupa','ft_hupa','ft_tupa'])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">105</span><span class="source-text">@pytest.mark.parametrize('depth', [2,5])</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">106</span><span class="source-text">def test_each_spectrum_preserves_coordinate_axes(name,depth):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">107</span><span class="source-text">    fn=getattr(K,name)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">108</span><span class="source-text">    x=np.array([[0.,1.],[2.,3.]])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">109</span><span class="source-text">    expected=np.array([np.asarray(fn(float(t),nprod=depth)).item() for t in x.flat]).reshape(x.shape)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-16" tabindex="-1">
+  <div class="meta"><span>Вейвлеты</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Сохранять форму частотной сетки в <code>ModifiedWavelet.phi_f</code></h2>
+  <p>Внутренний <code>ravel()</code> меняет размерность одного множителя и ломает вычисление для матрицы <code>(2, 2)</code>. Сохранять оси аргумента и сравнить результат на сетке с поэлементным вычислением спектра.</p>
+  <div class="refs"><a class="source-link src" href="#ref-16-1" title="Код · pywaf/wavelet.py, строка 240">Код · wavelet.py:240</a></div>
+  <aside id="ref-16-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/wavelet.py, строка 240">
+  <div class="excerpt-head"><strong>pywaf/wavelet.py:240</strong><span><a class="src" href="../pywaf/wavelet.py">Открыть файл</a> <a class="back" href="#item-16">К пункту 16</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">238</span><span class="source-text">        вещественный чётный): sinc^{M-1}(w/2) * up_hat(w). &quot;&quot;&quot;</span></span>
+<span class="line"><span class="ln" aria-hidden="true">239</span><span class="source-text">        w = np.atleast_1d(np.asarray(w, dtype=float))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">240</span><span class="source-text">        return self._sinch(w) ** (self.M - 1) * np.asarray(self.ft_up(w)).ravel()</span></span>
+<span class="line"><span class="ln" aria-hidden="true">241</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">242</span><span class="source-text">    def psi_f(self, w):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">243</span><span class="source-text">        &quot;&quot;&quot; Спектр вейвлета: e^{-iw/2} conj(m_mod(w/2+pi)) phi_hat(w/2). &quot;&quot;&quot;</span></span></code></pre>
+</aside>
+</li>
+<li id="item-17" tabindex="-1">
+  <div class="meta"><span>Приложения</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Исправить ось суммирования в <code>AtomicKernel.kk_kernel</code></h2>
+  <p>В ядре восстановления сигнала суммировать по гармоникам, сохраняя все оси координат. Сейчас вызов на двумерной сетке завершается ошибкой согласования размерностей. Проверить матричный результат через отдельные вызовы в тех же координатах.</p>
+  <div class="refs"><a class="source-link src" href="#ref-17-1" title="Код · pywaf/kernel.py, строка 133">Код · kernel.py:133</a></div>
+  <aside id="ref-17-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/kernel.py, строка 133">
+  <div class="excerpt-head"><strong>pywaf/kernel.py:133</strong><span><a class="src" href="../pywaf/kernel.py">Открыть файл</a> <a class="back" href="#item-17">К пункту 17</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">131</span><span class="source-text">        phi = np.pi * tau / (k + 1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">132</span><span class="source-text">        ell = np.arange(1, k + 1)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">133</span><span class="source-text">        dirichlet = 1.0 + 2.0 * np.sum(np.cos(np.multiply.outer(phi, ell)), axis=1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">134</span><span class="source-text">        return cls.ft_up(phi, nprod) * dirichlet / (2.0 * (k + 1))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">135</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">136</span><span class="source-text">    @classmethod</span></span></code></pre>
+</aside>
+</li>
+<li id="item-18" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Отклонять сингулярные параметры <code>tupa</code> до спектрального произведения</h2>
+  <p>При a = −1 знаменатель маски равен нулю. Обычный метод в точке 0,25 возвращает комплексное значение порядка 10¹⁵⁴. Согласовать проверку допустимых параметров с сертифицированным входом и добавить отрицательное целое значение в тесты.</p>
+  <div class="refs"><a class="source-link src" href="#ref-18-1" title="Код · pywaf/trigonometric.py, строка 14">Код · trigonometric.py:14</a>
+    <a class="source-link src" href="#ref-18-2" title="Код · pywaf/_fourier_controlled.py, строка 399">Код · _fourier_controlled.py:399</a></div>
+  <aside id="ref-18-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/trigonometric.py, строка 14">
+  <div class="excerpt-head"><strong>pywaf/trigonometric.py:14</strong><span><a class="src" href="../pywaf/trigonometric.py">Открыть файл</a> <a class="back" href="#item-18">К пункту 18</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">12</span><span class="source-text">def ft_tupa(t, a=0.5, nprod=10):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">13</span><span class="source-text">    &quot;&quot;&quot;Fourier transform of ``tup_a``.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">14</span><span class="source-text">    if not np.isfinite(a) or (a &gt; 0 and float(a).is_integer()):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">15</span><span class="source-text">        raise ValueError('a must be finite and avoid positive integer zeros of sinc(a)')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">16</span><span class="source-text">    if nprod &lt; 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">17</span><span class="source-text">        raise ValueError('nprod must be greater than 0')</span></span></code></pre>
+</aside>
+  <aside id="ref-18-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_fourier_controlled.py, строка 399">
+  <div class="excerpt-head"><strong>pywaf/_fourier_controlled.py:399</strong><span><a class="src" href="../pywaf/_fourier_controlled.py">Открыть файл</a> <a class="back" href="#item-18">К пункту 18</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">397</span><span class="source-text">def controlled_fourier(x, a, *, trig, paired, derivative, atol, max_terms):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">398</span><span class="source-text">    a = _as_fraction(a, 'a')</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">399</span><span class="source-text">    if (trig and (a &lt; 0 or (a &gt; 0 and a.denominator == 1))) or (not trig and a &lt;= 0):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">400</span><span class="source-text">        raise ValueError('a must be nonnegative and not a positive integer' if trig else 'a must be positive')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">401</span><span class="source-text">    order = _integer(derivative, 'derivative', 0)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">402</span><span class="source-text">    max_terms = _integer(max_terms, 'max_terms', 1)</span></span></code></pre>
+</aside>
+</li>
+<li id="item-19" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Устранить ложную сингулярность <code>ft_gkh</code> при малом κh</h2>
+  <p>Использовать устойчивую форму через sinc и для проверки регулярности. При κ = 10⁻⁸, h = 1 нормированный спектр на нулевой частоте равен 1, а метод выбрасывает исключение. Этот пример независимо проверяет маску, используемую вейвлетом из пункта 5.</p>
+  <div class="refs"><a class="source-link src" href="#ref-19-1" title="Код · pywaf/trigonometric.py, строка 68">Код · trigonometric.py:68</a>
+    <a class="source-link test" href="#ref-19-2" title="Тест · tests/test_review_completion.py, строка 46">Тест · test_review_completion.py:46</a></div>
+  <aside id="ref-19-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/trigonometric.py, строка 68">
+  <div class="excerpt-head"><strong>pywaf/trigonometric.py:68</strong><span><a class="src" href="../pywaf/trigonometric.py">Открыть файл</a> <a class="back" href="#item-19">К пункту 19</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">66</span><span class="source-text">    cosine = np.cos(argument)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">67</span><span class="source-text">    denominator = 2*np.sin(argument/2)**2</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">68</span><span class="source-text">    if abs(denominator) &lt; np.finfo(float).eps * max(1.0, abs(cosine)):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">69</span><span class="source-text">        raise ValueError('1-cos(2*kappa*h/3) is too small')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">70</span><span class="source-text">    result = np.ones_like(t)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">71</span><span class="source-text">    half_argument = kappa*h/3</span></span></code></pre>
+</aside>
+  <aside id="ref-19-2" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 46">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:46</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-19">К пункту 19</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">44</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">45</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">46</span><span class="source-text">def test_dimensionless_gkh_and_divergent_hl():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">47</span><span class="source-text">    from pywaf.trigonometric import ft_gkh</span></span>
+<span class="line"><span class="ln" aria-hidden="true">48</span><span class="source-text">    assert ft_gkh(0,1e-8,1e8,20)[0] == pytest.approx(1.)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">49</span><span class="source-text">    with pytest.raises(ValueError):p.ft_h_l(1,(1,))</span></span></code></pre>
+</aside>
+</li>
+<li id="item-20" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Проверять продолжение <code>h_l</code> до усечения произведения</h2>
+  <p>Допустимость семейства определяет последний параметр исходной последовательности. При <code>nprod=1</code> метод отклоняет допустимое продолжение <code>(1, 2)</code> и принимает расходящееся <code>(2, 1)</code>. Проверять одну последовательность при нескольких глубинах усечения.</p>
+  <div class="refs"><a class="source-link src" href="#ref-20-1" title="Код · pywaf/polynomial.py, строка 692">Код · polynomial.py:692</a>
+    <a class="source-link test" href="#ref-20-2" title="Тест · tests/test_review_completion.py, строка 46">Тест · test_review_completion.py:46</a></div>
+  <aside id="ref-20-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/polynomial.py, строка 692">
+  <div class="excerpt-head"><strong>pywaf/polynomial.py:692</strong><span><a class="src" href="../pywaf/polynomial.py">Открыть файл</a> <a class="back" href="#item-20">К пункту 20</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">690</span><span class="source-text">    m = _dilation_sequence(m_sequence, nprod)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">691</span><span class="source-text">    products = np.cumprod(1.0/np.asarray(m, dtype=float))</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">692</span><span class="source-text">    if m[-1] &lt;= 1:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">693</span><span class="source-text">        raise ValueError(&quot;h_l requires a final dilation greater than one&quot;)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">694</span><span class="source-text">    area_scale = products.sum()</span></span>
+<span class="line"><span class="ln" aria-hidden="true">695</span><span class="source-text">    if not np.isfinite(area_scale):</span></span></code></pre>
+</aside>
+  <aside id="ref-20-2" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 46">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:46</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-20">К пункту 20</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">44</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">45</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">46</span><span class="source-text">def test_dimensionless_gkh_and_divergent_hl():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">47</span><span class="source-text">    from pywaf.trigonometric import ft_gkh</span></span>
+<span class="line"><span class="ln" aria-hidden="true">48</span><span class="source-text">    assert ft_gkh(0,1e-8,1e8,20)[0] == pytest.approx(1.)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">49</span><span class="source-text">    with pytest.raises(ValueError):p.ft_h_l(1,(1,))</span></span></code></pre>
+</aside>
+</li>
+<li id="item-21" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Исправить преобразование аргументов в <code>fourier_controlled</code></h2>
+  <p>Конечный допуск <code>Fraction(10**1000)</code> вызывает <code>OverflowError</code>, а <code>np.longdouble('0.1')</code> в аргументе частоты — внутренний <code>TypeError</code> из FLINT. Сохранять точность поддерживаемых входов или выдавать явную диагностику на границе API. В обоих примерах сбой происходит до выдачи сертификата.</p>
+  <div class="refs"><a class="source-link src" href="#ref-21-1" title="Код · pywaf/_operator_controlled.py, строка 134">Код · _operator_controlled.py:134</a>
+    <a class="source-link src" href="#ref-21-2" title="Код · pywaf/_operator_controlled.py, строка 149">Код · _operator_controlled.py:149</a>
+    <a class="source-link test" href="#ref-21-3" title="Тест · tests/test_review_completion.py, строка 76">Тест · test_review_completion.py:76</a></div>
+  <aside id="ref-21-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_operator_controlled.py, строка 134">
+  <div class="excerpt-head"><strong>pywaf/_operator_controlled.py:134</strong><span><a class="src" href="../pywaf/_operator_controlled.py">Открыть файл</a> <a class="back" href="#item-21">К пункту 21</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">132</span><span class="source-text">def fourier_controlled(atom, omega, *, atol, precision):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">133</span><span class="source-text">    omega = np.asarray(omega, dtype=object)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">134</span><span class="source-text">    if not math.isfinite(atol) or atol &lt;= 0:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">135</span><span class="source-text">        raise ValueError(&quot;atol must be finite and positive&quot;)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">136</span><span class="source-text">    if any(not (math.isfinite(complex(w).real) and math.isfinite(complex(w).imag))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">137</span><span class="source-text">           for w in omega.flat):</span></span></code></pre>
+</aside>
+  <aside id="ref-21-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/_operator_controlled.py, строка 149">
+  <div class="excerpt-head"><strong>pywaf/_operator_controlled.py:149</strong><span><a class="src" href="../pywaf/_operator_controlled.py">Открыть файл</a> <a class="back" href="#item-21">К пункту 21</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">147</span><span class="source-text">                argument = acb(fmpq(argument.numerator, argument.denominator))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">148</span><span class="source-text">            else:</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">149</span><span class="source-text">                argument = acb(argument.item() if isinstance(argument, np.generic) else argument)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">150</span><span class="source-text">            value = model.value(argument)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">151</span><span class="source-text">            values[j] = complex(float(value.real.mid()), float(value.imag.mid()))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">152</span><span class="source-text">            errors[j] = math.nextafter(float((value - acb(values[j])).abs_upper()), math.inf)</span></span></code></pre>
+</aside>
+  <aside id="ref-21-3" class="excerpt" tabindex="-1" aria-label="Тест · tests/test_review_completion.py, строка 76">
+  <div class="excerpt-head"><strong>tests/test_review_completion.py:76</strong><span><a class="test" href="../tests/test_review_completion.py">Открыть файл</a> <a class="back" href="#item-21">К пункту 21</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">74</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">75</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">76</span><span class="source-text">def test_controlled_operator_types_and_work_guard():</span></span>
+<span class="line"><span class="ln" aria-hidden="true">77</span><span class="source-text">    pytest.importorskip('flint')</span></span>
+<span class="line"><span class="ln" aria-hidden="true">78</span><span class="source-text">    atom=OperatorAtom({0:1})</span></span>
+<span class="line"><span class="ln" aria-hidden="true">79</span><span class="source-text">    assert atom.fourier_controlled(np.int64(1))[0] == atom.fourier_controlled(1)[0]</span></span></code></pre>
+</aside>
+</li>
+<li id="item-22" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p2">P2</span></div>
+  <h2>Исправить в руководстве уравнение <code>scup</code> и формулы свёрток</h2>
+  <p>В уравнении для <code>scup_a</code> у центрального слагаемого должен стоять коэффициент −2 cos(2πa). В формулах <code>hup</code> и <code>scup</code> указать отражение второго сомножителя. Коэффициент в ФДУ можно проверить интегрированием при a = ½ и единичной массе.</p>
+  <div class="refs"><a class="source-link doc" href="#ref-22-1" title="Документация · doc/pywaf_manual.tex, строка 1812">Документация · pywaf_manual.tex:1812</a>
+    <a class="source-link doc" href="#ref-22-2" title="Документация · doc/pywaf_manual.tex, строка 3564">Документация · pywaf_manual.tex:3564</a>
+    <a class="source-link src" href="#ref-22-3" title="Код · pywaf/iterative.py, строка 832">Код · iterative.py:832</a>
+    <a class="source-link src" href="#ref-22-4" title="Код · pywaf/trigonometric.py, строка 40">Код · trigonometric.py:40</a></div>
+  <aside id="ref-22-1" class="excerpt" tabindex="-1" aria-label="Документация · doc/pywaf_manual.tex, строка 1812">
+  <div class="excerpt-head"><strong>doc/pywaf_manual.tex:1812</strong><span><a class="doc" href="pywaf_manual.tex">Открыть файл</a> <a class="back" href="#item-22">К пункту 22</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">1810</span><span class="source-text">\begin{equation}\label{eq:scupa_fde}</span></span>
+<span class="line"><span class="ln" aria-hidden="true">1811</span><span class="source-text">  \frac{y''(x)}{4\pi^2 a^2} + y(x)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">1812</span><span class="source-text">  = \frac{y(2x+2)-\cos(2\pi a)\,y(2x)+y(2x-2)}{1-\cos(2\pi a)},</span></span>
+<span class="line"><span class="ln" aria-hidden="true">1813</span><span class="source-text">  \quad \supp\scup_a = [-2,\,2].</span></span>
+<span class="line"><span class="ln" aria-hidden="true">1814</span><span class="source-text">\end{equation}</span></span>
+<span class="line"><span class="ln" aria-hidden="true">1815</span><span class="source-text"></span></span></code></pre>
+</aside>
+  <aside id="ref-22-2" class="excerpt" tabindex="-1" aria-label="Документация · doc/pywaf_manual.tex, строка 3564">
+  <div class="excerpt-head"><strong>doc/pywaf_manual.tex:3564</strong><span><a class="doc" href="pywaf_manual.tex">Открыть файл</a> <a class="back" href="#item-22">К пункту 22</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">3562</span><span class="source-text">тогда как $\widehat{\hup}_a$, $\widehat{\tup}_a$, $\widehat{\scup}_a \in \mathbb{R}$.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">3563</span><span class="source-text">Однако $\widehat{\tup}_a(t)$ не является чётной, поэтому $\tup_a(x)\in\mathbb{C}$.</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">3564</span><span class="source-text">Связь: $\hup_a = \eup_a * \eup_a$, $\scup_a = \tup_a * \tup_a$.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">3565</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">3566</span><span class="source-text">Составные АФ:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">3567</span><span class="source-text">\begin{align}</span></span></code></pre>
+</aside>
+  <aside id="ref-22-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/iterative.py, строка 832">
+  <div class="excerpt-head"><strong>pywaf/iterative.py:832</strong><span><a class="src" href="../pywaf/iterative.py">Открыть файл</a> <a class="back" href="#item-22">К пункту 22</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">828</span><span class="source-text">    cos2pa = np.cos(2 * np.pi * a)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">829</span><span class="source-text">    c = 2 / np.sinc(a)**2</span></span>
+<span class="line"><span class="ln" aria-hidden="true">830</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">831</span><span class="source-text">    terms = [(2, 2.0, c),</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">832</span><span class="source-text">             (2, 0.0, -2*c*cos2pa),</span></span>
+<span class="line"><span class="ln" aria-hidden="true">833</span><span class="source-text">             (2, -2.0, c)]</span></span></code></pre>
+</aside>
+  <aside id="ref-22-4" class="excerpt" tabindex="-1" aria-label="Код · pywaf/trigonometric.py, строка 40">
+  <div class="excerpt-head"><strong>pywaf/trigonometric.py:40</strong><span><a class="src" href="../pywaf/trigonometric.py">Открыть файл</a> <a class="back" href="#item-22">К пункту 22</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">38</span><span class="source-text">def ft_scupa(t, a=0.5, nprod=10):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">39</span><span class="source-text">    &quot;&quot;&quot;Fourier transform of ``scup_a = tup_a * tup_a(-.)``.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">40</span><span class="source-text">    return ft_tupa(t, a, nprod)*ft_tupa(-np.asarray(t), a, nprod)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">41</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">42</span><span class="source-text"></span></span>
+<span class="line"><span class="ln" aria-hidden="true">43</span><span class="source-text">def scupa(x, a=0.5, nsum=100, nprod=10, *, derivative=0):</span></span></code></pre>
+</aside>
+</li>
+<li id="item-23" tabindex="-1">
+  <div class="meta"><span>Ядро</span><span aria-hidden="true">·</span><span class="priority p3">P3</span></div>
+  <h2>Уточнить описание <code>OperatorAtom.derivative</code> и область гарантии погрешности</h2>
+  <p>Указать условия выбора метода Фурье, рекурсии ФДУ и рационального вычислителя. Сертификат <code>fourier_controlled</code> относится к нормированному спектру атома с сохранёнными параметрами binary64. Пространственный каскад дополнительно вносит ошибки сетки и интерполяции.</p>
+  <div class="refs"><a class="source-link src" href="#ref-23-1" title="Код · pywaf/operator_atom.py, строка 279">Код · operator_atom.py:279</a>
+    <a class="source-link src" href="#ref-23-2" title="Код · pywaf/operator_atom.py, строка 292">Код · operator_atom.py:292</a>
+    <a class="source-link src" href="#ref-23-3" title="Код · pywaf/operator_atom.py, строка 304">Код · operator_atom.py:304</a>
+    <a class="source-link doc" href="#ref-23-4" title="Документация · README.md, строка 393">Документация · README.md:393</a></div>
+  <aside id="ref-23-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 279">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:279</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-23">К пункту 23</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">277</span><span class="source-text">        &quot;&quot;&quot;Evaluate with respect to physical ``x``.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">278</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">279</span><span class="source-text">        Order zero uses the selected method. Positive orders use Fourier</span></span>
+<span class="line"><span class="ln" aria-hidden="true">280</span><span class="source-text">        differentiation.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">281</span><span class="source-text">        &quot;&quot;&quot;</span></span>
+<span class="line"><span class="ln" aria-hidden="true">282</span><span class="source-text">        derivative = index(derivative)</span></span></code></pre>
+</aside>
+  <aside id="ref-23-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 292">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:292</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-23">К пункту 23</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">290</span><span class="source-text">        # FDE recurrence when a is large.  Keep this branch ahead of the</span></span>
+<span class="line"><span class="ln" aria-hidden="true">291</span><span class="source-text">        # generic recurrence (which otherwise fans out exponentially).</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">292</span><span class="source-text">        if self.a &gt; 16 and set(self.roots) == {0j}:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">293</span><span class="source-text">            from ._ch_controlled import chan_controlled</span></span>
+<span class="line"><span class="ln" aria-hidden="true">294</span><span class="source-text">            from fractions import Fraction</span></span>
+<span class="line"><span class="ln" aria-hidden="true">295</span><span class="source-text">            factor = 2/self.a</span></span></code></pre>
+</aside>
+  <aside id="ref-23-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/operator_atom.py, строка 304">
+  <div class="excerpt-head"><strong>pywaf/operator_atom.py:304</strong><span><a class="src" href="../pywaf/operator_atom.py">Открыть файл</a> <a class="back" href="#item-23">К пункту 23</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">302</span><span class="source-text">            result = np.asarray([float(value * scale) for value in values])</span></span>
+<span class="line"><span class="ln" aria-hidden="true">303</span><span class="source-text">            return result.reshape(x.shape).item() if x.ndim == 0 else result.reshape(x.shape)</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">304</span><span class="source-text">        if derivative &gt;= self.order:</span></span>
+<span class="line"><span class="ln" aria-hidden="true">305</span><span class="source-text">            q = derivative - self.order</span></span>
+<span class="line"><span class="ln" aria-hidden="true">306</span><span class="source-text">            result = np.zeros_like(x, dtype=float)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">307</span><span class="source-text">            for offset, coefficient in zip(self._offsets, self._mask):</span></span></code></pre>
+</aside>
+  <aside id="ref-23-4" class="excerpt" tabindex="-1" aria-label="Документация · README.md, строка 393">
+  <div class="excerpt-head"><strong>README.md:393</strong><span><a class="doc" href="../README.md">Открыть файл</a> <a class="back" href="#item-23">К пункту 23</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">391</span><span class="source-text">- Validated uniform grid spacing in the `FastAF` constructor.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">392</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">393</span><span class="source-text">Operator Fourier certificates apply to the binary64 parameters `h`, `a`, and</span></span>
+<span class="line"><span class="ln" aria-hidden="true">394</span><span class="source-text">roots stored by `OperatorAtom`. Constructor inputs are converted to binary64.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">395</span><span class="source-text">The bound includes evaluation and output rounding for that stored model.</span></span>
+<span class="line"><span class="ln" aria-hidden="true">396</span><span class="source-text">Parameter conversion error must be included separately for an exact input model.</span></span></code></pre>
+</aside>
+</li>
+<li id="item-24" tabindex="-1">
+  <div class="meta"><span>Вейвлеты</span><span aria-hidden="true">·</span><span class="priority p3">P3</span></div>
+  <h2>Заменить утверждение о машинной точности фильтра проверяемым описанием</h2>
+  <p>Для <code>GenWavelet</code> указать источники погрешности — отсечение спектра, частотный шаг, интерполяцию и квадратуру. Объяснить, какие параметры можно уточнять и какие коэффициенты фильтра сравнивать между последовательными расчётами.</p>
+  <div class="refs"><a class="source-link src" href="#ref-24-1" title="Код · pywaf/genwavelet.py, строка 191">Код · genwavelet.py:191</a>
+    <a class="source-link src" href="#ref-24-2" title="Код · pywaf/genwavelet.py, строка 88">Код · genwavelet.py:88</a>
+    <a class="source-link src" href="#ref-24-3" title="Код · pywaf/genwavelet.py, строка 144">Код · genwavelet.py:144</a></div>
+  <aside id="ref-24-1" class="excerpt" tabindex="-1" aria-label="Код · pywaf/genwavelet.py, строка 191">
+  <div class="excerpt-head"><strong>pywaf/genwavelet.py:191</strong><span><a class="src" href="../pywaf/genwavelet.py">Открыть файл</a> <a class="back" href="#item-24">К пункту 24</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">189</span><span class="source-text">        return cls(F, a, r, s, A, name)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">190</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">191</span><span class="source-text">    # ── пресеты: на маске (машинная точность фильтра); from_fde — опция ──</span></span>
+<span class="line"><span class="ln" aria-hidden="true">192</span><span class="source-text">    @classmethod</span></span>
+<span class="line"><span class="ln" aria-hidden="true">193</span><span class="source-text">    def up(cls):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">194</span><span class="source-text">        return cls.from_spec(_M_ch(1), 2, 3 / (2 * pi), 1, name='up')</span></span></code></pre>
+</aside>
+  <aside id="ref-24-2" class="excerpt" tabindex="-1" aria-label="Код · pywaf/genwavelet.py, строка 88">
+  <div class="excerpt-head"><strong>pywaf/genwavelet.py:88</strong><span><a class="src" href="../pywaf/genwavelet.py">Открыть файл</a> <a class="back" href="#item-24">К пункту 24</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">86</span><span class="source-text">    спектра ft_func(t). КУБИЧЕСКАЯ интерполяция + высокое разрешение ОПФ → точность</span></span>
+<span class="line"><span class="ln" aria-hidden="true">87</span><span class="source-text">    на уровне родной АФ (~1e-7); чанки по x от перерасхода памяти.&quot;&quot;&quot;</span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">88</span><span class="source-text">    t = np.linspace(-T, T, nt)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">89</span><span class="source-text">    Fw = np.asarray(ft_func(t)).ravel()</span></span>
+<span class="line"><span class="ln" aria-hidden="true">90</span><span class="source-text">    dt = t[1] - t[0]</span></span>
+<span class="line"><span class="ln" aria-hidden="true">91</span><span class="source-text">    xg = np.linspace(-radius * 1.02, radius * 1.02, nx)</span></span></code></pre>
+</aside>
+  <aside id="ref-24-3" class="excerpt" tabindex="-1" aria-label="Код · pywaf/genwavelet.py, строка 144">
+  <div class="excerpt-head"><strong>pywaf/genwavelet.py:144</strong><span><a class="src" href="../pywaf/genwavelet.py">Открыть файл</a> <a class="back" href="#item-24">К пункту 24</a></span></div>
+  <pre><code><span class="line"><span class="ln" aria-hidden="true">142</span><span class="source-text">                   for shift in range(-max_shift, max_shift + 1))</span></span>
+<span class="line"><span class="ln" aria-hidden="true">143</span><span class="source-text"></span></span>
+<span class="line selected"><span class="ln" aria-hidden="true">144</span><span class="source-text">    def filter(self, nmax, npan=500, ng=18):</span></span>
+<span class="line"><span class="ln" aria-hidden="true">145</span><span class="source-text">        edges = np.linspace(-pi, pi, npan + 1)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">146</span><span class="source-text">        nodes, wts = gauss_legendre_grid(edges, ng)</span></span>
+<span class="line"><span class="ln" aria-hidden="true">147</span><span class="source-text">        Hv = self.H(nodes)</span></span></code></pre>
+</aside>
+</li>
+</ol>
+</main>
+</body>
+</html>
