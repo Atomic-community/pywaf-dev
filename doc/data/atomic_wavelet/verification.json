@@ -1,0 +1,104 @@
+[
+  {
+    "generator": "up",
+    "latex": "\\up",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -1.0,
+      1.0
+    ],
+    "correction_real": 2.158695589328076e-17,
+    "correction_imag": 0.0,
+    "absolute_mean": 6.938893903907228e-18,
+    "energy": 0.9999999999990797,
+    "max_fourier_error": 2.220542238766466e-15
+  },
+  {
+    "generator": "ha4",
+    "latex": "\\ha_4",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -0.3333333333333333,
+      0.3333333333333333
+    ],
+    "correction_real": 0.6193205928297971,
+    "correction_imag": 0.0,
+    "absolute_mean": 1.215139227247913e-13,
+    "energy": 1.0000000002010645,
+    "max_fourier_error": 3.336220364183304e-13
+  },
+  {
+    "generator": "fup2",
+    "latex": "\\fup_2",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -2.0,
+      2.0
+    ],
+    "correction_real": 3.2802984763264107e-50,
+    "correction_imag": 0.0,
+    "absolute_mean": 3.469446951953614e-17,
+    "energy": 0.9999999999985196,
+    "max_fourier_error": 3.3306692313980756e-15
+  },
+  {
+    "generator": "fnm",
+    "latex": "f_{3,2}[\\up_3]",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -1.3333333333333333,
+      1.3333333333333333
+    ],
+    "correction_real": 0.04886382986466622,
+    "correction_imag": 0.0,
+    "absolute_mean": 1.8561541192951836e-16,
+    "energy": 1.0000000000100333,
+    "max_fourier_error": 2.887392832936222e-15
+  },
+  {
+    "generator": "eup2",
+    "latex": "\\eup_2",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -1.0,
+      1.0
+    ],
+    "correction_real": -0.03027719877148831,
+    "correction_imag": 0.053952880270681514,
+    "absolute_mean": 3.1031676915590914e-17,
+    "energy": 1.0000000000024052,
+    "max_fourier_error": 2.6654386077811047e-15
+  },
+  {
+    "generator": "tup03",
+    "latex": "\\tup_{0.3}",
+    "eta": 6.283185307179586,
+    "nsum": 256,
+    "nprod": 32,
+    "normalization": "l2",
+    "support": [
+      -1.0,
+      1.0
+    ],
+    "correction_real": -0.03082110683441413,
+    "correction_imag": 0.0,
+    "absolute_mean": 4.163336342344337e-17,
+    "energy": 0.9999999999990504,
+    "max_fourier_error": 2.7755580767476385e-15
+  }
+]

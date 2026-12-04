@@ -1,4 +1,5 @@
 from .kernel import AtomicKernel
+from .atomic_wavelet import AtomicWavelet
 from .wavelet import Wavelet, ModifiedWavelet
 from .genwavelet import GenWavelet
 from .fast_af import FastAF

@@ -3,6 +3,28 @@ import numpy as np
 from . import polynomial
 
 
+def _ha_wavelet_parameters(a, eta, scale, shift):
+    parameters = []
+    for name, value in [('a', a), ('eta', eta), ('scale', scale), ('shift', shift)]:
+        if not np.isscalar(value) or not np.isrealobj(value):
+            raise ValueError(f'{name} must be a finite real scalar')
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f'{name} must be a finite real scalar') from exc
+        if not np.isfinite(value):
+            raise ValueError(f'{name} must be a finite real scalar')
+        parameters.append(value)
+    a, eta, scale, shift = parameters
+    if a <= 1:
+        raise ValueError('a must be greater than one')
+    if eta == 0:
+        raise ValueError('eta must be nonzero: eta=0 gives the zero function')
+    if scale <= 0:
+        raise ValueError('scale must be positive')
+    return a, eta, scale, shift
+
+
 class AtomicKernel:
     @classmethod
     def upm_dyadic(cls, numerators, level, m=1, exact=False):
@@ -136,7 +158,7 @@ class AtomicKernel:
     @classmethod
     def complex_wavelet(cls, x, eta, window=None, support=(-1.0, 1.0),
                         n_int=8001):
-        r""" Комплексный (аналитический) вейвлет Кравченко (WA-системы, ч. II, ф. 44-45).
+        r""" Комплексный вейвлет Кравченко (WA-системы, ч. II, ф. 44-45).
 
         Аналог вейвлета Морле на атомарной функции:
             psi(x) = w(x) * (exp(i*eta*x) - A(eta)),   A(eta) = \int w(x) exp(i*eta*x) dx,
@@ -146,8 +168,14 @@ class AtomicKernel:
         вейвлета Морле, у которого среднее лишь асимптотически мало (~exp(-eta^2/2)).
 
         Спектр: \hat psi(omega) = \hat w(omega - eta) - A(eta) \hat w(omega),
-        откуда \hat psi(0) = A(eta)(1 - \hat w(0)) = 0 (т.к. \hat w(0)=\int w=1).
+        откуда \hat psi(0) = \hat w(-eta) - A(eta)\hat w(0) = 0
+        (т.к. \hat w(-eta)=A(eta) и \hat w(0)=\int w=1).
         Для чётного w величина A(eta) вещественна.
+
+        Компактный носитель не даёт строго одностороннего спектра: здесь
+        «комплексный» не означает «аналитический» в этом строгом смысле.
+        Нормировка окна на единичную площадь является условием на window;
+        данный метод не нормирует произвольное окно автоматически.
 
         :param x: вещественный скаляр или массив
         :param eta: частота модуляции (скаляр)
@@ -266,6 +294,55 @@ class AtomicKernel:
     def ha_deriv(cls, x, a=2, nsum=100, nprod=10):
         """Evaluate the first derivative of h_a."""
         return polynomial.ha_deriv(x, a, nsum, nprod)
+
+    @classmethod
+    def ha_wavelet(cls, x, eta, a=2, *, scale=1.0, shift=0.0,
+                   nsum=100, nprod=32):
+        r"""Complex h_a wavelet of Kravchenko--Churikov (2012), Eq. (11).
+
+        Mother: psi(t) = h_a(t) * (exp(i*eta*t) - H_a(eta)), where
+        H_a(w) = product_{k>=1} sinc(w/a**k), sinc(z) = sin(z)/z.
+        Returns scale**(-1/2) * psi((x-shift)/scale), for scale > 0.
+        The support is [shift-scale/(a-1), shift+scale/(a-1)].
+
+        h_a has unit area. The correction gives zero mean in the limiting
+        infinite-product definition, to numerical accuracy in evaluation.
+        The mother is not normalized to unit L2 norm; the scale factor
+        preserves its L2 norm. This is a compact complex wavelet, not a
+        strictly analytic (one-sided-spectrum) wavelet.
+
+        a > 1, eta != 0; negative eta conjugates the mother wavelet.
+        Scalars and arbitrary-shaped arrays are accepted and shape preserved.
+        nsum controls h_a's Fourier series; nprod controls H_a's product.
+        See also ft_ha_wavelet and complex_wavelet for arbitrary windows.
+        """
+        a, eta, scale, shift = _ha_wavelet_parameters(a, eta, scale, shift)
+        from .atomic_wavelet import AtomicWavelet
+        wavelet = AtomicWavelet(
+            lambda t: cls.ha(t, a=a, nsum=nsum, nprod=nprod), eta,
+            spectrum=lambda w: cls.ft_ha(w, a=a, nprod=nprod),
+            support=(-1/(a-1), 1/(a-1)), scale=scale, shift=shift)
+        return wavelet(x)
+
+    @classmethod
+    def ft_ha_wavelet(cls, omega, eta, a=2, *, scale=1.0, shift=0.0,
+                      nprod=32):
+        r"""Fourier transform of ha_wavelet, with exp(-i*omega*x).
+
+        sqrt(scale)*exp(-i*omega*shift) *
+          [H_a(scale*omega-eta) - H_a(eta)*H_a(scale*omega)].
+
+        No 1/(2*pi) factor is included in the forward transform, consistent
+        with ft_ha. omega and eta are angular frequencies. No quadrature is
+        needed. Scalar and array shapes are preserved; see ha_wavelet.
+        """
+        a, eta, scale, shift = _ha_wavelet_parameters(a, eta, scale, shift)
+        from .atomic_wavelet import AtomicWavelet
+        wavelet = AtomicWavelet(
+            lambda t: cls.ha(t, a=a, nprod=nprod), eta,
+            spectrum=lambda w: cls.ft_ha(w, a=a, nprod=nprod),
+            support=(-1/(a-1), 1/(a-1)), scale=scale, shift=shift)
+        return wavelet.psi_f(omega)
 
     @classmethod
     def ft_xin(cls, t, n=1, nprod=10):

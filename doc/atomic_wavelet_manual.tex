@@ -1,0 +1,375 @@
+% General generator-based complex wavelets. Included in chapter wavelet.
+\section{AtomicWavelet: комплексный вейвлет от порождающей АФ}
+\label{sec:atomic_wavelet}
+
+Класс \code{AtomicWavelet} строит комплексный вейвлет по заданной
+порождающей функции $F$. Выбор $F$ не ограничен семейством $\ha_a$ или
+$f_{N,m}$: допускаются полиномиальные, экспоненциальные и
+тригонометрические АФ, включая комплексные и несимметричные функции.
+Требуются значения порождающей функции и её конечный носитель;
+готовый спектр можно передать дополнительно.
+Для $F=\ha_a$ получается конструкция Кравченко--Чурикова
+\cite{kravchenko_churikov2012}.
+
+\subsection{Порождающая функция и коррекция среднего}
+\label{sec:atomic_wavelet_math}
+
+В этом разделе используется преобразование Фурье
+\begin{equation}\label{eq:aw_fourier}
+ \widehat F(\omega)=\int_{\mathbb R}F(t)e^{-i\omega t}\,dt,
+ \qquad
+ F(t)=\frac1{2\pi}\int_{\mathbb R}\widehat F(\omega)e^{i\omega t}\,d\omega.
+\end{equation}
+Частоты $\omega$ и $\eta$ угловые. Функция $F$ продолжается нулём вне
+указанного интервала $[L,R]$. Если $\widehat F(0)\ne0$, положим
+\begin{equation}\label{eq:aw_mother}
+ c_F(\eta)=\frac{\widehat F(-\eta)}{\widehat F(0)},\qquad
+ \psi_F(t)=F(t)\bigl(e^{i\eta t}-c_F(\eta)\bigr),\qquad \eta\ne0.
+\end{equation}
+Знаменатель учитывает фактический интеграл АФ: предварительная
+нормировка $F$ на единичную площадь не требуется. Проверка среднего
+непосредственна:
+\begin{equation}\label{eq:aw_zero_mean}
+ \int_{\mathbb R}\psi_F(t)\,dt
+ =\widehat F(-\eta)-c_F(\eta)\widehat F(0)=0.
+\end{equation}
+Спектр материнского вейвлета равен
+\begin{equation}\label{eq:aw_spectrum}
+ \widehat\psi_F(\omega)=\widehat F(\omega-\eta)
+                  -c_F(\eta)\widehat F(\omega).
+\end{equation}
+
+Для вещественной чётной порождающей $F$ спектр веществен и чётен,
+поэтому $\widehat F(-\eta)=\widehat F(\eta)$. В общем случае знак
+минус в аргументе обязателен. Например, $\eup_a$ вещественна, но
+несимметрична, а $\tup_a$ комплекснозначна; для них следует пользоваться
+общей формулой~\eqref{eq:aw_mother}.
+
+При замене $F$ на $\alpha F$, где $\alpha\ne0$ может быть комплексным,
+коэффициент $c_F$ сохраняется, а $\psi_F$ умножается на $\alpha$.
+Условие нулевого среднего не означает ни ортогональности системы,
+ни строго одностороннего спектра. В частности, ненулевая финитная
+функция не может быть строго аналитической в смысле полного отсутствия
+отрицательных частот.
+
+\subsection{Масштаб, сдвиг и нормировка энергии}
+
+Параметр \code{scale} обозначим $s>0$, параметр \code{shift}~--- $b$.
+Они не совпадают с параметром $a$ семейства $\ha_a$.
+\begin{equation}\label{eq:aw_dilation}
+ \psi_{F;s,b}(x)=\frac1{\sqrt{s}\,N_\psi}
+                     \psi_F\!\left(\frac{x-b}{s}\right),\qquad
+ \supp\psi_{F;s,b}\subseteq[b+sL,b+sR].
+\end{equation}
+При \code{normalization=None} используется $N_\psi=1$: амплитуда
+порождающей сохраняется, а масштабирование сохраняет $L_2$-норму
+материнского вейвлета. При \code{normalization='l2'} один раз при
+создании объекта вычисляется
+\begin{equation}\label{eq:aw_normalization}
+ N_\psi=\left(\int_L^R|\psi_F(t)|^2\,dt\right)^{1/2},
+ \qquad \|\psi_{F;s,b}\|_2=1.
+\end{equation}
+Это нормировка энергии самого вейвлета, а не площади порождающей.
+Соответствующий спектр, включая фазу сдвига, имеет вид
+\begin{equation}\label{eq:aw_scaled_spectrum}
+ \widehat\psi_{F;s,b}(\omega)=
+ \frac{\sqrt{s}}{N_\psi}e^{-i\omega b}
+ \left[\widehat F(s\omega-\eta)-c_F(\eta)\widehat F(s\omega)\right].
+\end{equation}
+
+\subsection{Интерфейс и выбор порождающей}
+
+\begin{longtable}{@{}p{0.29\linewidth}p{0.67\linewidth}@{}}
+\caption{Основные параметры и методы \code{AtomicWavelet}}
+\label{tab:aw_api}\\
+\toprule
+Параметр или метод & Назначение \\
+\midrule\endfirsthead
+\toprule Параметр или метод & Назначение \\
+\midrule\endhead
+\code{generator} & Вычисляет $F(t)$ на одномерном массиве координат;
+возвращает вещественные или комплексные значения. \\
+\code{eta} & Ненулевая вещественная угловая частота модуляции. \\
+\code{spectrum} & Необязательная функция $\widehat F(\omega)$
+в соглашении~\eqref{eq:aw_fourier}. \\
+\code{support} & Общий конечный интервал $(L,R)$ либо положительный
+радиус симметричного интервала. Для \code{Window} и объектов с метаданными
+\code{interval}, \code{support} или \code{left}/\code{right}
+границы могут определяться автоматически. \\
+\code{scale}, \code{shift} & Масштаб $s>0$ и сдвиг $b$; по умолчанию
+$s=1$, $b=0$. \\
+\code{normalization} & \code{None} или \code{'l2'}. \\
+\code{epsabs}, \code{epsrel} & Допуски адаптивной квадратуры;
+по умолчанию $10^{-11}$ и $10^{-10}$. \\
+\code{limit} & Лимит разбиений квадратуры, по умолчанию 200. \\
+\code{from\_generator} & Конструктор от произвольной порождающей функции. \\
+\code{from\_spec} & Конструктор от полиномиального \code{FamilySpec};
+принимает \code{nsum} и \code{nprod} для ряда и произведения. \\
+\code{w(x)}, \code{w.psi(x)} & Значения масштабированного и сдвинутого
+вейвлета. Скаляр остаётся скаляром, форма массива сохраняется. \\
+\code{w.psi\_f(omega)} & Спектр~\eqref{eq:aw_scaled_spectrum};
+метод \code{w.spectrum(omega)} является синонимом. \\
+\code{w.correction} & Вычисленный коэффициент коррекции среднего. \\
+\code{w.generator\_support} & Границы в координатах материнской функции. \\
+\code{w.support} & Границы после масштабирования и сдвига. \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Полиномиальное семейство и обобщённая функция $f_{N,m}$.}
+Вход \code{FamilySpec} объединяет спектр и носитель порождающей.
+Поэтому выбор исходной АФ и последующее построение $f_{N,m}$
+не требуют изменения алгоритма вейвлета.
+\begin{lstlisting}[caption={Вейвлет от $f_{3,2}$ с образующей $\up_3$},
+label=lst:aw_spec]
+import numpy as np
+from pywaf import AtomicWavelet, polynomial as p
+
+mother = p.upm_spec(3)
+spec = p.f_nm_spec(mother, n=3, m=2)
+w = AtomicWavelet.from_spec(
+    spec, eta=2*np.pi, nsum=256, nprod=32,
+    normalization="l2", scale=1.5, shift=0.2,
+)
+x = np.linspace(*w.support, 1001)
+psi = w(x)
+omega = np.linspace(-24, 24, 601)
+psi_hat = w.psi_f(omega)
+\end{lstlisting}
+В этом примере $\widehat F(\omega)=
+\sinc^3(\omega/3)\widehat{\up_3}(\omega/3)$,
+$\supp F=[-4/3,4/3]$. Для другой полиномиальной АФ достаточно
+заменить \code{spec}, например, на \code{p.chan\_spec(4, 1)}
+для $\ha_4$ или \code{p.fupn\_spec(2)} для $\fup_2$.
+
+\paragraph{Экспоненциальная и тригонометрическая АФ.}
+Для этих семейств используется обычная функция-генератор. Передаваемый
+спектр должен соответствовать её параметрам, амплитуде и фазе.
+\begin{lstlisting}[float=htbp,caption={Образующие $\eup_2$ и $\tup_{0.3}$},
+label=lst:aw_exp_trig]
+import numpy as np
+from pywaf import AtomicWavelet, AtomicKernel as AK
+
+F_exp = lambda x: AK.eupa(x, a=2, nsum=256, nprod=32)
+H_exp = lambda w: AK.ft_eupa(w, a=2, nprod=32)
+w_exp = AtomicWavelet.from_generator(
+    F_exp, eta=2*np.pi, spectrum=H_exp,
+    support=(-1, 1), normalization="l2",
+)
+
+F_trig = lambda x: AK.tupa(x, a=0.3, nsum=256, nprod=32)
+H_trig = lambda w: AK.ft_tupa(w, a=0.3, nprod=32)
+w_trig = AtomicWavelet.from_generator(
+    F_trig, eta=2*np.pi, spectrum=H_trig,
+    support=(-1, 1), normalization="l2",
+)
+\end{lstlisting}
+\FloatBarrier
+Спектр не обязан иметь явную формулу: если убрать аргумент
+\code{spectrum}, он вычисляется осциллирующей квадратурой по заданному
+носителю. Уже вычисленные частоты кэшируются. Например,
+\begin{lstlisting}[caption={Вход только по значениям порождающей}]
+w_quad = AtomicWavelet.from_generator(
+    F_exp, eta=2*np.pi, support=(-1, 1),
+    epsabs=1e-11, epsrel=1e-10,
+)
+values = w_quad(np.array([-0.2, 0.0, 0.2]))
+transform = w_quad.psi_f(np.array([-3.0, 0.0, 3.0]))
+\end{lstlisting}
+Плотная спектральная сетка в этом режиме требует существенно больше
+работы, чем вызов готового спектра. При повторных вычислениях
+следует использовать один сохранённый объект \code{AtomicWavelet}.
+
+\subsection{Порождающая с нулевым интегралом}
+
+Если $\widehat F(0)=0$, коррекция на самой $F$ в общем случае невозможна.
+Например, это относится к производной $\up'$. Тогда задаётся отдельная
+порождающая коррекции $G$ с $\widehat G(0)\ne0$:
+\begin{equation}\label{eq:aw_two_generators}
+ \psi_{F,G}(t)=F(t)e^{i\eta t}
+       -\frac{\widehat F(-\eta)}{\widehat G(0)}G(t),\qquad
+ \int\psi_{F,G}(t)\,dt=0.
+\end{equation}
+Её спектр равен
+$\widehat F(\omega-\eta)-
+ [\widehat F(-\eta)/\widehat G(0)]\widehat G(\omega)$.
+Масштаб и нормировка энергии применяются по тем же правилам.
+Общий интервал носителя должен содержать обе функции.
+\begin{lstlisting}[float=htbp,caption={Нулевой интеграл образующей: $F=\up'$, $G=\up$}]
+import numpy as np
+from pywaf import AtomicWavelet, AtomicKernel as AK
+
+F = lambda x: AK.up_deriv(x, nsum=256, nprod=32)
+G = lambda x: AK.up(x, nsum=256, nprod=32)
+H = lambda w: AK.ft_up(w, nprod=32)
+w_deriv = AtomicWavelet.from_generator(
+    F, eta=2*np.pi, spectrum=lambda w: 1j*w*H(w),
+    support=(-1, 1), correction_generator=G,
+    correction_spectrum=H, normalization="l2",
+)
+\end{lstlisting}
+\FloatBarrier
+При нулевом или численно неразрешимом интеграле функции коррекции
+конструктор сообщает об ошибке; неявной подмены порождающей не производится.
+
+\subsection{Графики для разных порождающих}
+\label{sec:aw_graphs}
+
+На рис.~\ref{fig:aw_up_ha}--\ref{fig:aw_spectra} во всех случаях
+$\eta=2\pi$, $s=1$, $b=0$. Вейвлеты $\widetilde\psi_F=\psi_F/N_\psi$ нормированы на единичную энергию;
+порождающие показаны в своей исходной нормировке. Слева изображены
+вещественная и мнимая части $F$, справа~--- части соответствующего
+$\widetilde\psi_F$. Шкала $t$ физическая: узкий носитель $\ha_4$
+не растянут до носителя $\up$.
+
+\begingroup
+\pgfplotsset{awmanual/.style={
+ width=\linewidth,height=4.7cm,grid=major,grid style={gray!20},
+ font=\small,tick label style={font=\footnotesize},
+ label style={font=\small},title style={font=\small},
+ legend style={font=\scriptsize,draw=none,fill=white},
+ legend pos=north east,scaled ticks=false,
+ every axis plot/.append style={line width=0.85pt,mark=none},
+}}
+\newcommand{\awpanel}[6]{%
+\tikzsetnextfilename{atomic-wavelet-#1}%
+\begin{tikzpicture}
+\tikzpicturedependsonfile{data/atomic_wavelet/#2.dat}
+\begin{axis}[awmanual,width=0.98\linewidth,title={#3},xlabel={$t$},ylabel={$#6$},
+ legend style={at={(0.5,-0.38)},anchor=north,
+ font=\scriptsize,draw=none,fill=none},legend columns=2]
+ \addplot[blue!75!black] table[x=x,y=#4]{data/atomic_wavelet/#2.dat};
+ \addlegendentry{$\Re #6$}
+ \addplot[orange!85!black,dashed] table[x=x,y=#5]{data/atomic_wavelet/#2.dat};
+ \addlegendentry{$\Im #6$}
+\end{axis}
+\end{tikzpicture}}
+\newcommand{\awspectrum}[2]{%
+\tikzsetnextfilename{atomic-wavelet-#1-spectrum}%
+\begin{tikzpicture}
+\tikzpicturedependsonfile{data/atomic_wavelet/#1_spectrum.dat}
+\begin{axis}[awmanual,width=0.98\linewidth,height=4.2cm,title={#2},
+ xlabel={$\omega$},ylabel={$|\widehat{\widetilde\psi}_F|$},xmin=-24,xmax=24,
+ xtick={-20,-10,0,10,20},ymin=0]
+ \addplot[blue!75!black] table[x=omega,y=abs]{data/atomic_wavelet/#1_spectrum.dat};
+\end{axis}
+\end{tikzpicture}}
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{up-F}{up}{$F=\up$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{up-psi}{up}{$\widetilde\psi_F$, $F=\up$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}\par\medskip
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{ha4-F}{ha4}{$F=\ha_4$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{ha4-psi}{ha4}{$\widetilde\psi_F$, $F=\ha_4$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}
+\caption{Порождающие $\up$, $\ha_4$ и построенные по ним комплексные
+вейвлеты единичной энергии. Для $\ha_4$ носитель равен $[-1/3,1/3]$.}
+\label{fig:aw_up_ha}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{fup2-F}{fup2}{$F=\fup_2$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{fup2-psi}{fup2}{$\widetilde\psi_F$, $F=\fup_2$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}\par\medskip
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{fnm-F}{fnm}{$F=f_{3,2}[\up_3]$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{fnm-psi}{fnm}{$\widetilde\psi_F$, $F=f_{3,2}[\up_3]$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}
+\caption{Порождающие $\fup_2$ и $f_{3,2}$ с образующей $\up_3$.
+Построение обеих функций через \code{FamilySpec} использует один
+и тот же интерфейс \code{AtomicWavelet}.}
+\label{fig:aw_generalized}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{eup2-F}{eup2}{$F=\eup_2$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{eup2-psi}{eup2}{$\widetilde\psi_F$, $F=\eup_2$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}\par\medskip
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{tup03-F}{tup03}{$F=\tup_{0.3}$}{F_re}{F_im}{F}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awpanel{tup03-psi}{tup03}{$\widetilde\psi_F$, $F=\tup_{0.3}$}{psi_re}{psi_im}{\widetilde\psi_F}
+\end{subfigure}
+\caption{Экспоненциальная $\eup_2$ и тригонометрическая
+$\tup_{0.3}$ как порождающие. Мнимая часть комплексной $\tup_{0.3}$
+сохраняется при вычислении коррекции и спектра.}
+\label{fig:aw_exp_trig}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{up}{$F=\up$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{ha4}{$F=\ha_4$}
+\end{subfigure}\par\medskip
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{fup2}{$F=\fup_2$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{fnm}{$F=f_{3,2}[\up_3]$}
+\end{subfigure}\par\medskip
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{eup2}{$F=\eup_2$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\awspectrum{tup03}{$F=\tup_{0.3}$}
+\end{subfigure}
+\caption{Модули спектров вейвлетов единичной энергии для шести
+порождающих при $\eta=2\pi$. Значения спектров показаны без отдельной
+нормировки по максимуму; $\widehat{\widetilde\psi}_F(0)=0$.}
+\label{fig:aw_spectra}
+\end{figure}
+\FloatBarrier
+\endgroup
+
+\subsection{Воспроизводимость и численная точность}
+
+Данные всех новых графиков генерирует
+\code{doc/scripts/gen\_atomic\_wavelet\_data.py} через установленный
+локальный \pywaf. Используются 256 гармоник пространственного ряда,
+32 множителя спектрального произведения и по 601 точке на график.
+Для проверки берётся независимая пространственная сетка из 8193 узлов.
+В таблице~\ref{tab:aw_verification} приведены остаток среднего,
+численно измеренная энергия и максимальное абсолютное отличие
+\code{psi\_f} от прямой квадратуры Фурье в пяти точках
+$\omega\in\{-9,-3,0,2,7\}$.
+
+\begin{table}[htbp]\centering\small
+\caption{Проверки данных рисунков \code{AtomicWavelet}}
+\label{tab:aw_verification}
+\input{data/atomic_wavelet/verification.tex}
+\end{table}
+
+Это численные проверки выбранных сеток, а не сертифицированные границы
+погрешности. Если пространственная АФ и переданный спектр имеют разные
+параметры, нормировки или точность усечения, алгебраический нуль
+\code{psi\_f(0)} сам по себе не доказывает нулевого интеграла
+пространственных отсчётов. Следует проверять обе стороны, увеличивая
+\code{nsum}, \code{nprod} и разрешение проверочной сетки.
+
+Пересчёт данных и обычная сборка полного руководства из корня пакета:
+\begin{lstlisting}[language={}]
+python doc/scripts/gen_atomic_wavelet_data.py
+powershell -File doc/scripts/build_manual.ps1
+\end{lstlisting}
+Для новых графиков назначены отдельные имена кэша TikZ; остальные
+иллюстрации руководства сохраняют свою нумерацию файлов кэша.
+\FloatBarrier

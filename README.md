@@ -43,6 +43,92 @@ spline = FastAF.from_rhs(*FastAF.fde_up())
 The existing `AtomicKernel.up`, `window.up`, `pywaf.up`, and `GenWavelet.up`
 entry points remain supported.
 
+### Complex Kravchenko--Churikov wavelets
+
+`AtomicWavelet` is the general construction from a generating function `F`:
+`psi(t) = F(t) * (exp(1j*eta*t) - F_hat(-eta)/F_hat(0))`.
+The generator can be real or complex, symmetric or asymmetric, and need not
+have unit area. Supply its vectorized callable, support and optionally its
+Fourier transform. Without a supplied transform, the class uses cached
+adaptive oscillatory quadrature over the finite support.
+
+Polynomial `FamilySpec` definitions are accepted directly, just as in the
+generalized `f_{N,m}` construction:
+
+```python
+from pywaf import AtomicWavelet, AtomicKernel, polynomial as p
+
+mother = p.upm_spec(3)
+F = p.f_nm_spec(mother, n=3, m=2)
+wavelet = AtomicWavelet.from_spec(F, eta=6.0, normalization="l2")
+values = wavelet([-0.1, 0, 0.1])
+spectrum = wavelet.psi_f([-2, 0, 2])
+
+# Arbitrary generators are not restricted to polynomial families.
+other = AtomicWavelet.from_generator(
+    lambda x: AtomicKernel.eupa(x, a=2, nprod=32), eta=6.0,
+    spectrum=lambda w: AtomicKernel.ft_eupa(w, a=2, nprod=32),
+    support=(-1, 1), scale=2, shift=1,
+)
+```
+
+Both `wavelet(x)` and `wavelet.psi(x)` evaluate the wavelet; `psi_f(omega)`
+and `spectrum(omega)` evaluate its transform. `scale` uses the L2-preserving
+factor `scale**(-1/2)` and `shift` translates the wavelet. With no energy
+normalization the generator's amplitude is preserved; `normalization="l2"`
+normalizes the mother to unit energy once at construction.
+Input scalars and array shapes are preserved. Support can also be inferred
+from a `Window` object's interval or a generator's support/left/right metadata.
+
+For a zero-area generator `F`, the same-generator correction has a zero
+denominator. Supply a nonzero-area `correction_generator=G` and optionally
+`correction_spectrum`; the general construction then becomes
+`psi(t) = F(t)*exp(1j*eta*t) - F_hat(-eta)/G_hat(0)*G(t)`.
+The common support interval must contain both generators. This also handles
+atomic derivatives and other zero-area generating functions.
+
+Fourier callbacks use `integral(F(t)*exp(-1j*omega*t), dt)` and must match
+the specified zero-extended profile, including its amplitude and phase.
+In particular, the correction uses `-eta`; replacing it by `+eta` requires
+an even generator. Quadrature tolerances can be set with `epsabs`, `epsrel`
+and `limit`. Zero-mean accuracy depends on the input functions and numerical
+precision. Compact complex wavelets do not in general have one-sided spectra.
+
+`AtomicKernel.ha_wavelet(x, eta, a=2)` evaluates the compact complex wavelet
+from Kravchenko and Churikov (2012), equation (11):
+`h_a(x) * (exp(1j*eta*x) - H_a(eta))`, where
+`H_a(omega) = product(sinc(omega/a**k), k=1..infinity)` and
+`sinc(t) = sin(t)/t`. The mother has zero mean; its real part is even and
+its imaginary part is odd. For `a=2`, the mother window is `up`.
+
+```python
+from pywaf import AtomicKernel
+
+psi = AtomicKernel.ha_wavelet([-0.1, 0, 0.1], eta=6.0, a=4)
+spectrum = AtomicKernel.ft_ha_wavelet([-2, 0, 2], eta=6.0, a=4)
+dilated = AtomicKernel.ha_wavelet([0, 1, 2], eta=6.0, scale=2, shift=1)
+```
+
+`scale` is positive and uses the L2-preserving factor `scale**(-1/2)`;
+the mother itself is not normalized to unit energy. Its translated support is
+`[shift-scale/(a-1), shift+scale/(a-1)]`. The dilation parameter `scale`
+is distinct from the atomic-family parameter `a > 1`. Nonzero positive and
+negative modulation frequencies `eta` are supported. Scalars and arrays of
+any shape retain their shape.
+
+`ft_ha_wavelet` uses angular frequency and the forward transform
+`integral(psi(x)*exp(-1j*omega*x), dx)` without a `1/(2*pi)` factor.
+It evaluates the shifted products directly, including the phase from
+translation, rather than performing a numerical FFT. `nprod=32` controls
+the product truncation and `nsum=100` controls the spatial Fourier series.
+Increase them for a base `a` close to one or for demanding tolerances.
+The `h_a` convenience methods delegate to the same `AtomicWavelet` construction.
+These are compact complex wavelets; their spectra are not strictly one-sided.
+
+`AtomicKernel.complex_wavelet` also accepts other real finite windows of
+unit area. Its correction is obtained by quadrature; `ha_wavelet` specializes
+the construction to `h_a` and uses its known spectral product.
+
 ### Window normalization
 
 `Window` evaluates a profile on a physical interval and extends it by zero

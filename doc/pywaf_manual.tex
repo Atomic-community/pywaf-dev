@@ -108,6 +108,7 @@
 
 % ── Мат. операторы ───────────────────────────────────────────
 \DeclareMathOperator{\up}{up}
+\DeclareMathOperator{\ha}{h}
 \DeclareMathOperator{\fup}{fup}
 \DeclareMathOperator{\fip}{fip}
 \DeclareMathOperator{\fpp}{fp}
@@ -402,6 +403,9 @@ plt.show()
 \end{tabular}
 \end{table}
 
+Для комплексных вейвлетов от произвольной порождающей АФ используется
+модуль \code{atomic\_wavelet.py}; см. раздел~\ref{sec:atomic_wavelet}.
+
 % =============================================================
 % ГЛАВА 2. АРХИТЕКТУРА
 % =============================================================
@@ -564,7 +568,7 @@ $f'(x) = -\frac{\pi}{L}\sum_{k=1}^{N_{\text{sum}}} k\,\widehat{f}(k\pi/L)
   \addlegendentry{$\widehat{\up}(t)$}
   \addplot[red,densely dashed,line width=1.1pt]
     table[x index=0, y index=2]{data/ft_spectra.dat};
-  \addlegendentry{$\widehat{h}_3(t)$}
+  \addlegendentry{$\widehat{\ha}_3(t)$}
   \addplot[green!60!black,thick,dashdotted]
     table[x index=0, y index=3]{data/ft_spectra.dat};
   \addlegendentry{$\widehat{\fup}_1(t)$}
@@ -1046,11 +1050,11 @@ $\varepsilon_{\text{ИТ}}(x) =
 \afmonobasisfig{data/mono_basis_upm}{Иллюстрации разложений мономов по сдвигам $\up_m(x)$ (m=2), $x\in[0,1]$: серые линии 1pt --- базисные слагаемые (масштабированы), синяя --- сумма, красная пунктирная --- моном.}{fig:mono_basis_upm}
 \afmonoerrfig{data/monoerr_upm.dat}{Разложения мономов по сдвигам $\up_m(x)$ (m=2)}{fig:mono_upm}
 
-% ── 3.5 h_a(x) ──────────────────────────────────────────────
-\section{\texorpdfstring{$h_a(x)$}{h\_a(x)}}\label{sec:ha}
+% ── 3.5 \ha_a(x) ──────────────────────────────────────────────
+\section{\texorpdfstring{$\ha_a(x)$}{h\_a(x)}}\label{sec:ha}
 
 \begin{defn}
-Атомарная функция $h_a(x)$, $a > 1$, удовлетворяет ФДУ
+Атомарная функция $\ha_a(x)$, $a > 1$, удовлетворяет ФДУ
 \begin{equation}\label{eq:ha_fde}
   y'(x) = \frac{a^2}{2}\bigl[y(ax+1) - y(ax-1)\bigr],
   \quad \supp y = \left[-\frac{1}{a-1},\; \frac{1}{a-1}\right].
@@ -1069,11 +1073,11 @@ $\delta=10^{-4}$, квадратура Гаусса--Лежандра.
 \end{enumerate}
 Фурье-образ:
 \begin{equation}\label{eq:ha_ft}
-  \widehat{h}_a(t) = \prod_{k=1}^{\infty}
+  \widehat{\ha}_a(t) = \prod_{k=1}^{\infty}
   \sinc\frac{t}{a^k}.
 \end{equation}
 
-При $a=2$ функция $h_2(x) \equiv \up(x)$.
+При $a=2$ функция $\ha_2(x) \equiv \up(x)$.
 
 \begin{figure}[ht]
 \centering
@@ -1109,15 +1113,15 @@ $\delta=10^{-4}$, квадратура Гаусса--Лежандра.
   \tikz[baseline=-0.5ex]\draw[red!75!black,thick](0,0)--(10pt,0);~ИТ;\enskip
   \tikz[baseline=-0.5ex]\draw[blue!40!black,dashed](0,0)--(10pt,0);~КР.}\label{fig:vha}
 \end{subfigure}
-\caption{Функция $h_a(x)$: семейство~а),невязка ФДУ~б).}
+\caption{Функция $\ha_a(x)$: семейство~а),невязка ФДУ~б).}
 \end{figure}
 
-\afdecompfig{data/decomp_ha.dat}{Разложение по сдвигам $h_a(x)$}{fig:decomp_ha}
-\afsplinefig{data/sigma_ha.dat}{Совершенные сплайны для $h_a(x)$ (a=3)}{fig:sigma_ha}
+\afdecompfig{data/decomp_ha.dat}{Разложение по сдвигам $\ha_a(x)$}{fig:decomp_ha}
+\afsplinefig{data/sigma_ha.dat}{Совершенные сплайны для $\ha_a(x)$ (a=3)}{fig:sigma_ha}
 \paragraph{Разложения мономов \texorpdfstring{$x^0,\dots,x^4$}{x^0..x^4}.}
 Аналогично,
 \begin{equation}\label{eq:ha_mono_family}
-  x^m \approx \sum_{j=1}^{7} d_{m,j}\,h_a\!\left(x-\frac{\ell_{m,j}}{4}\right),
+  x^m \approx \sum_{j=1}^{7} d_{m,j}\,\ha_a\!\left(x-\frac{\ell_{m,j}}{4}\right),
   \qquad m=0,\dots,4,
 \end{equation}
 где коэффициенты $d_{m,j}$ для каждого $m$ вычислены МНК
@@ -1125,17 +1129,17 @@ $\delta=10^{-4}$, квадратура Гаусса--Лежандра.
 Для примера, при $m=3$:
 \begin{equation}\label{eq:ha_mono3}
 \begin{aligned}
-x^3 \approx{}& 6.7315\!\cdot\!10^{-3}\,h_a\!\left(x+\frac{10}{4}\right)
- +6.7315\!\cdot\!10^{-3}\,h_a\!\left(x+\frac{3}{4}\right)
- -1.9512\!\cdot\!10^{-2}\,h_a\!\left(x+\frac{1}{4}\right)\\
-&+1.5230\!\cdot\!10^{-2}\,h_a\!\left(x-\frac{1}{4}\right)
- +9.0951\!\cdot\!10^{-2}\,h_a\!\left(x-\frac{3}{4}\right)
- +2.3462\!\cdot\!10^{-1}\,h_a(x-1)\\
-&+3.8935\!\cdot\!10^{-1}\,h_a\!\left(x-\frac{5}{4}\right).
+x^3 \approx{}& 6.7315\!\cdot\!10^{-3}\,\ha_a\!\left(x+\frac{10}{4}\right)
+ +6.7315\!\cdot\!10^{-3}\,\ha_a\!\left(x+\frac{3}{4}\right)
+ -1.9512\!\cdot\!10^{-2}\,\ha_a\!\left(x+\frac{1}{4}\right)\\
+&+1.5230\!\cdot\!10^{-2}\,\ha_a\!\left(x-\frac{1}{4}\right)
+ +9.0951\!\cdot\!10^{-2}\,\ha_a\!\left(x-\frac{3}{4}\right)
+ +2.3462\!\cdot\!10^{-1}\,\ha_a(x-1)\\
+&+3.8935\!\cdot\!10^{-1}\,\ha_a\!\left(x-\frac{5}{4}\right).
 \end{aligned}
 \end{equation}
-\afmonobasisfig{data/mono_basis_ha}{Иллюстрации разложений мономов по сдвигам $h_a(x)$ (a=3), $x\in[0,1]$: серые линии 1pt --- базисные слагаемые (масштабированы), синяя --- сумма, красная пунктирная --- моном.}{fig:mono_basis_ha}
-\afmonoerrfig{data/monoerr_ha.dat}{Разложения мономов по сдвигам $h_a(x)$ (a=3)}{fig:mono_ha}
+\afmonobasisfig{data/mono_basis_ha}{Иллюстрации разложений мономов по сдвигам $\ha_a(x)$ (a=3), $x\in[0,1]$: серые линии 1pt --- базисные слагаемые (масштабированы), синяя --- сумма, красная пунктирная --- моном.}{fig:mono_basis_ha}
+\afmonoerrfig{data/monoerr_ha.dat}{Разложения мономов по сдвигам $\ha_a(x)$ (a=3)}{fig:mono_ha}
 
 % ── 3.6 Xi_n(x) ─────────────────────────────────────────────
 \section{\texorpdfstring{$\Xi_n(x)$}{Xi\_n(x)}}\label{sec:xin}
@@ -1341,12 +1345,12 @@ print(res['max_abs_error'], res['l2_error'])
 % ── 3.8 ch_{a,n}(x) ─────────────────────────────────────────
 \section{\texorpdfstring{$\cha_{a,n}(x)$}{ch\_{a,n}(x)}}\label{sec:chan}
 
-$n$-кратная свёртка $h_a(x)$ с собой.
+$n$-кратная свёртка $\ha_a(x)$ с собой.
 
 \begin{rem}
 Применяя теорему~\ref{thm:conv} $n$ раз к
-ФДУ~\eqref{eq:ha_fde} функции $h_a(x)$, получаем, что
-$\cha_{a,n}=h_a^{*n}$ удовлетворяет ФДУ порядка~$n$:
+ФДУ~\eqref{eq:ha_fde} функции $\ha_a(x)$, получаем, что
+$\cha_{a,n}=\ha_a^{*n}$ удовлетворяет ФДУ порядка~$n$:
 \begin{equation}\label{eq:chan_fde}
   y^{(n)}(x) = \Bigl(\frac{a^2}{2}\Bigr)^{\!n}
   \sum_{k=0}^{n}\binom{n}{k}(-1)^{n-k}\,y(ax+2k-n),
@@ -1409,25 +1413,25 @@ $\cha_{a,n}=h_a^{*n}$ удовлетворяет ФДУ порядка~$n$:
 % ── 3.9 fip_{a,n}(x) ────────────────────────────────────────
 \section{\texorpdfstring{$\fip_{a,n}(x)$}{fip\_{a,n}(x)}}\label{sec:fipan}
 
-Комбинированная функция: свёртка $h_a(x)$ с $B$-сплайном порядка~$n$.
+Комбинированная функция: свёртка $\ha_a(x)$ с $B$-сплайном порядка~$n$.
 
 \begin{rem}
-Функция $\fip_{a,n}(x)=h_a(x)*\Theta_{n-1}(x)$ по теореме~\ref{thm:conv}
+Функция $\fip_{a,n}(x)=\ha_a(x)*\Theta_{n-1}(x)$ по теореме~\ref{thm:conv}
 удовлетворяет рекуррентному ФДУ первого порядка~\cite{konovalov2020}:
 \begin{equation}\label{eq:fipan_fde}
   \fip_{a,n}'(x) = \fip_{a,n-1}\!\Bigl(x+\tfrac{1}{2}\Bigr)
                   -\fip_{a,n-1}\!\Bigl(x-\tfrac{1}{2}\Bigr),
-  \quad \fip_{a,0} \equiv h_a.
+  \quad \fip_{a,0} \equiv \ha_a.
 \end{equation}
 Для производных высшего порядка ($m \leq n$):
 \begin{equation}\label{eq:fipan_deriv}
   \fip_{a,n}^{(m)}(x) = \sum_{j=0}^{m}\binom{m}{j}(-1)^j\,
   \fip_{a,n-m}\!\Bigl(x+\tfrac{m}{2}-j\Bigr).
 \end{equation}
-При $m=n$ получаем замкнутое ФДУ порядка~$n$, выражающее производную через $h_a$:
+При $m=n$ получаем замкнутое ФДУ порядка~$n$, выражающее производную через $\ha_a$:
 \begin{equation}\label{eq:fipan_closed}
   y^{(n)}(x)
-  =\sum_{j=0}^{n}\binom{n}{j}(-1)^j\,h_a\!\Bigl(x+\tfrac{n}{2}-j\Bigr),
+  =\sum_{j=0}^{n}\binom{n}{j}(-1)^j\,\ha_a\!\Bigl(x+\tfrac{n}{2}-j\Bigr),
   \quad \supp y = \Bigl[-\tfrac{l}{2},\;\tfrac{l}{2}\Bigr],\;\; l=n+\tfrac{2}{a-1}.
 \end{equation}
 При целом $a$ функция $\fip_{a,n}$ является атомарной.
@@ -2448,7 +2452,7 @@ def up_deriv(cls, x, nsum=100, nprod=10):
   & $[-1, 1]$ & $\prod \sinc(t/2^k)$ \\[4pt]
 \code{upm}  & $\up_m(x)$     & $m \geq 1$
   & $[-1, 1]$ & $\prod \sinc^2(mt/(2m)^k)/\sinc(t/(2m)^k)$ \\[4pt]
-\code{ha}   & $h_a(x)$       & $a > 1$
+\code{ha}   & $\ha_a(x)$       & $a > 1$
   & $[-\frac{1}{a-1}, \frac{1}{a-1}]$ & $\prod \sinc(t/a^k)$ \\[4pt]
 \code{xin}  & $\xi_n(x)$     & $n \geq 1$
   & $[-1, 1]$ & $\prod \sinc^n(t/(n\!+\!1)^k)$ \\[4pt]
@@ -2535,7 +2539,7 @@ def up(npt, mode='max'):
   \addlegendentry{up}
   \addplot[red,thick,dashed]
     table[x index=0, y index=2]{data/windows.dat};
-  \addlegendentry{$h_3$}
+  \addlegendentry{$\ha_3$}
   \addplot[green!60!black,thick,dashdotted]
     table[x index=0, y index=3]{data/windows.dat};
   \addlegendentry{$\fup_1$}
@@ -2561,7 +2565,7 @@ def up(npt, mode='max'):
   \addlegendentry{up}
   \addplot[red,thick,dashed]
     table[x index=0, y index=2]{data/window_spectra.dat};
-  \addlegendentry{$h_3$}
+  \addlegendentry{$\ha_3$}
   \addplot[green!60!black,thick,dashdotted]
     table[x index=0, y index=3]{data/window_spectra.dat};
   \addlegendentry{$\fup_1$}
@@ -2919,6 +2923,8 @@ detail = np.convolve(signal, filt['dec_hi'], mode='same')
 \caption{Декомпозиция тестового сигнала вейвлетом up}\label{fig:decomp}
 \end{figure}
 
+\input{atomic_wavelet_manual.tex}
+
 % =============================================================
 % ГЛАВА 6. МОДУЛЬ ITERATIVE
 % =============================================================
@@ -3074,7 +3080,7 @@ $\mathrm{la}(x)$:
 \code{ha(x,a)}    & $y'=\frac{a^2}{2}[y(ax\!+\!1)-y(ax\!-\!1)]$ & $[-\frac{1}{a-1},\frac{1}{a-1}]$ & $a$ \\
 \code{fupn(x,n)}  & $(z-1)(z+1)^{n+1}$ полином             & $[-\frac{n+2}{2},\frac{n+2}{2}]$ & 2 \\
 \code{chan(x,a,n)} & $y^{(n)}=\ldots$ ($n$-кратная свёртка)  & $[-\frac{n}{a-1},\frac{n}{a-1}]$ & $a$ \\
-\code{fipan(x,a,n)}& свёртка $h_a * \Theta_{n-1}$          & $[-l/2, l/2]$ & $a$ \\
+\code{fipan(x,a,n)}& свёртка $\ha_a * \Theta_{n-1}$          & $[-l/2, l/2]$ & $a$ \\
 \code{gkh(x,$\kappa$,h)} & $y''\!+\!\kappa^2 y=\ldots$    & $[-h, h]$     & 3 \\
 \code{la\_func(x)} & $y''\!+\!y=y(2x\!+\!\pi)+y(2x\!-\!\pi)$ & $[-\pi,\pi]$ & 2 \\
 \midrule
@@ -3231,7 +3237,7 @@ print(f'max|Fourier - Iter| = {diff:.2e}')
   \addlegendentry{$\up(x)$}
   \addplot[red,thick,dashed]
     table[x index=0, y index=2]{data/iter_families.dat};
-  \addlegendentry{$h_3(x)$}
+  \addlegendentry{$\ha_3(x)$}
   \addplot[green!60!black,thick,dashdotted]
     table[x index=0, y index=3]{data/iter_families.dat};
   \addlegendentry{$\fup_1(x)$}
@@ -3272,11 +3278,11 @@ print(f'max|Fourier - Iter| = {diff:.2e}')
   & Производная $\up_m'(x)$ \\[3pt]
 \midrule
 \code{ft\_ha}      & \code{t}, \code{a=2}, \code{nprod=10}
-  & Фурье-образ $\widehat{h}_a(t)$ \\[3pt]
+  & Фурье-образ $\widehat{\ha}_a(t)$ \\[3pt]
 \code{ha}          & \code{x}, \code{a=2}, \code{nsum=100}, \code{nprod=10}
-  & Значение $h_a(x)$ \\[3pt]
+  & Значение $\ha_a(x)$ \\[3pt]
 \code{ha\_deriv}   & \code{x}, \code{a=2}, \code{nsum=100}, \code{nprod=10}
-  & Производная $h_a'(x)$ \\[3pt]
+  & Производная $\ha_a'(x)$ \\[3pt]
 \midrule
 \code{ft\_xin}     & \code{t}, \code{n=1}, \code{nprod=10}
   & Фурье-образ $\widehat{\xi}_n(t)$ \\[3pt]
@@ -3374,7 +3380,7 @@ print(f'max|Fourier - Iter| = {diff:.2e}')
 \code{upm}  & \code{npt}, \code{m=2}, \code{mode='max'}
   & Окно на основе $\up_m(x)$ \\[3pt]
 \code{ha}   & \code{npt}, \code{a=2}, \code{mode='max'}
-  & Окно на основе $h_a(x)$ \\[3pt]
+  & Окно на основе $\ha_a(x)$ \\[3pt]
 \code{xin}  & \code{npt}, \code{n=2}, \code{mode='max'}
   & Окно на основе $\xi_n(x)$ \\[3pt]
 \code{fupn} & \code{npt}, \code{n=0}, \code{mode='max'}
@@ -3520,7 +3526,7 @@ $\widehat{f}(t)$ в виде бесконечного произведения:
 \begin{align}
   \widehat{\up}(t) &= \prod_{k=1}^{\infty} \sinc\frac{t}{2^k},
   \label{eq:app_up_ft} \\
-  \widehat{h}_a(t) &= \prod_{k=1}^{\infty} \sinc\frac{t}{a^k},
+  \widehat{\ha}_a(t) &= \prod_{k=1}^{\infty} \sinc\frac{t}{a^k},
   \label{eq:app_ha_ft} \\
   \widehat{\xi}_n(t) &= \prod_{k=1}^{\infty} \sinc^n\!\frac{t}{(n+1)^k},
   \label{eq:app_xin_ft} \\
@@ -3651,8 +3657,10 @@ $W_0 = V_1 \ominus V_0$ и позволяет строить разложени�
 \texttt{chan\_reference\_points(a,n)} возвращает координаты опорных значений
 общего точного представления. При порядке два используется интеграл энергии.
 
-Коррекция среднего комплексного вейвлета вычисляется осциллирующей квадратурой.
-Её точность ограничена ошибками квадратуры и вычисления окна.
+В \code{AtomicWavelet} коррекция среднего вычисляется по спектру порождающей;
+если спектр не задан, используется осциллирующая квадратура.
+Точность ограничена ошибками вычисления АФ, спектра и квадратуры.
+Общая конструкция и проверки приведены в разделе~\ref{sec:atomic_wavelet}.
 Число рабочих разрядов само по себе не задаёт ошибку пространственной интерполяции.
 Для чрезмерных спектральных сеток и дилатаций около единицы предусмотрен
 диагностируемый выход по ограничению работы.
@@ -3707,6 +3715,13 @@ The complex-step derivative approximation.
 A.~Iserles.
 \textit{A First Course in the Numerical Analysis of Differential Equations}.
 Cambridge University Press, 2nd edition, 2009.
+
+\bibitem{kravchenko_churikov2012}
+V. F. Kravchenko, D. V. Churikov.
+New WA-system of Kravchenko functions in digital signal processing.
+\textit{Journal of Measurement Science and Instrumentation},
+2012, 3(4):345--351.
+DOI: \href{https://doi.org/10.3969/j.issn.1674-8042.2012.04.010}{10.3969/j.issn.1674-8042.2012.04.010}.
 
 \end{thebibliography}
 
