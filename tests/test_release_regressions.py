@@ -18,6 +18,21 @@ def test_evaluate_up_preserves_values_and_input_shape():
             assert values.shape == np.shape(x)
 
 
+def test_ft_g_a_preserves_values_and_input_shape():
+    for x in (0.25, [-0.5, 0.0, 0.25], np.zeros((2, 3))):
+        values = polynomial.ft_g_a(x)
+        expected = polynomial.ft_g_a(np.reshape(x, -1))
+        if np.ndim(x) == 0:
+            assert np.isscalar(values)
+        else:
+            assert values.shape == np.shape(x)
+        np.testing.assert_array_equal(np.reshape(values, -1), expected)
+    points = np.array([[0.1, 0.2], [0.3, 0.4]])
+    np.testing.assert_allclose(
+        polynomial.ft_g_a(points),
+        polynomial.ft_g_a(points.ravel()).reshape(points.shape))
+
+
 def _table_six_equation():
     sympy = pytest.importorskip('sympy')
     x, y = sympy.Symbol('x'), sympy.Function('y')
@@ -177,6 +192,15 @@ def test_window_rejects_invalid_normalization():
         raw.sample(1, normalize_samples='area')
     with pytest.raises(ValueError, match='normalize_samples'):
         raw.sample(17, normalize_samples='center')
+
+
+def test_window_normalize_rejects_unknown_mode():
+    with pytest.raises(ValueError, match='mode'):
+        window.normalize(np.ones(5), 'bogus', 5)
+    with pytest.raises(ValueError, match='mode'):
+        window.up(17, mode='bogus')
+    with pytest.raises(ValueError, match='mode'):
+        pywaf.sample_up_window(17, mode='bogus')
 
 
 def test_genwavelet_from_up_preserves_preset(monkeypatch):

@@ -100,6 +100,8 @@ def normalize(window, mode, npt):
             return window/np.max(window)
         case 'area':
             return window/np.trapezoid(window, dx=2./(npt-1))
+        case _:
+            raise ValueError("mode must be 'max' or 'area'")
 
 
 def up(npt, mode='max'):

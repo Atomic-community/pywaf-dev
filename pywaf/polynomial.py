@@ -641,12 +641,13 @@ def ft_g_a(t, a=7, nprod=10):
     """Fourier transform of the triple-sinc family ``g_a``."""
     if a <= 1:
         raise ValueError('a must be greater than one')
-    t = np.atleast_1d(t)
+    points = np.asarray(t)
+    coordinates = points.reshape(-1)
     powers = np.power.outer(a, np.linspace(1, nprod, nprod))
-    scaled = np.divide.outer(t, powers)
+    scaled = np.divide.outer(coordinates, powers)
     factors = (np.sinc(scaled/np.pi)*np.sinc(2*scaled/np.pi)
                *np.sinc(3*scaled/np.pi))
-    return np.prod(factors, axis=1)
+    return _restore_spectrum(np.prod(factors, axis=1), points)
 
 
 def g_a_spec(a):

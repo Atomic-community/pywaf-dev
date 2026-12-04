@@ -139,3 +139,23 @@ def test_wavelet_gauss_legendre_matches_dense_trapezoid():
         reference = evaluate(x)
         values = evaluate(x, N=256, quadrature='gauss')
         np.testing.assert_allclose(values, reference, atol=1e-13, rtol=0)
+
+
+def test_kk_kernel_preserves_array_shape():
+    """kk_kernel сохраняет форму входа; для скаляра остаётся массив (1,)."""
+    points = np.array([[-0.4, 0.0], [0.4, 1.2]])
+    values = AK.kk_kernel(points, k=3)
+    assert values.shape == points.shape
+    np.testing.assert_allclose(
+        values, AK.kk_kernel(points.ravel(), k=3).reshape(points.shape))
+    assert AK.kk_kernel(0.0, k=3).shape == (1,)
+
+
+def test_complex_wavelet_preserves_array_shape():
+    """complex_wavelet сохраняет форму входа; для скаляра остаётся массив (1,)."""
+    points = np.array([[-0.4, 0.0], [0.4, 0.8]])
+    values = AK.complex_wavelet(points, 3.0)
+    assert values.shape == points.shape
+    np.testing.assert_allclose(
+        values, AK.complex_wavelet(points.ravel(), 3.0).reshape(points.shape))
+    assert AK.complex_wavelet(0.0, 3.0).shape == (1,)

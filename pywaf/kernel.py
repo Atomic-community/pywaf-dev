@@ -150,10 +150,11 @@ class AtomicKernel:
         if k < 1:
             raise Exception('k must be >= 1')
         tau = np.atleast_1d(np.asarray(tau, dtype=float))
-        phi = np.pi * tau / (k + 1)
+        shape = tau.shape
+        phi = np.pi * tau.reshape(-1) / (k + 1)
         ell = np.arange(1, k + 1)
         dirichlet = 1.0 + 2.0 * np.sum(np.cos(np.multiply.outer(phi, ell)), axis=1)
-        return cls.ft_up(phi, nprod) * dirichlet / (2.0 * (k + 1))
+        return (cls.ft_up(phi, nprod) * dirichlet / (2.0 * (k + 1))).reshape(shape)
 
     @classmethod
     def complex_wavelet(cls, x, eta, window=None, support=(-1.0, 1.0),
@@ -202,8 +203,10 @@ class AtomicKernel:
             raise ArithmeticError('modulated window quadrature did not converge')
         A = real+1j*imag
         x = np.atleast_1d(np.asarray(x, dtype=float))
-        wx = np.asarray(window(x), dtype=float).ravel()
-        return wx * (np.exp(1j * eta * x) - A)
+        shape = x.shape
+        flat = x.reshape(-1)
+        wx = np.asarray(window(flat), dtype=float).ravel()
+        return (wx * (np.exp(1j * eta * flat) - A)).reshape(shape)
 
     @classmethod
     def ft_upm(cls, t, m=1, nprod=10):
